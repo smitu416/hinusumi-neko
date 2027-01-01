@@ -107,6 +107,7 @@ h2{font-size:22px;color:#ffd34d;margin-bottom:8px}
     chestJackpot: 0.05, chestPity: 12,
     powerTime: 10, powerWarn: 3,
     bossHitCap: 3, hookRange: 8.5, perfectRest: 0.45,
+    startCalm: 3, wakeRange: 240,
     zoneStart: 40, zoneStep: 16, zoneSteps: 5, zoneWarn: 7,
   };
 
@@ -447,7 +448,17 @@ h2{font-size:22px;color:#ffd34d;margin-bottom:8px}
   // 指で遊ぶ端末は、画面を引き下げる動きなどでもフォーカスが外れる。隠れたときだけ止める。
   const shouldPause = (kind, touch) => kind === 'hidden' || !touch;
 
+  // 階に入った直後は、敵はこちらから手を出すまで動かない
+  const canWake = (t, dist, see) => t >= CFG.startCalm && dist < CFG.wakeRange && see;
+
+  // ease が1より小さい階は、敵が遅く、構えが長い
+  const tune = (spec, ease = 1) => ({ ...spec, speed: spec.speed * ease, wind: spec.wind / ease });
+
+  // 操作中の2本指や連打で画面が拡大されないようにする。重ねた画面では元に戻せるよう残す。
+  const blockZoom = (onOverlay) => !onOverlay;
+
   const api = {
+    canWake, tune, blockZoom,
     CFG, RELICS, WIND, newPurse, registerHit, earn, tickCombo, bank, spill, isPerfect,
     zoneStepAt, zoneRect, zoneWarning, offerRelics, tagCount, coinMultiplier, fireMultiplier,
     rollChest, killBonus, previewFire, bossDamage, canPerfect, hasBlessing, energyGain, towerProgress, ghostGap, betterTrail,
@@ -466,7 +477,7 @@ h2{font-size:22px;color:#ffd34d;margin-bottom:8px}
   'use strict';
   const FLOORS = [
     {
-      name: '一階　草の蔵', quota: 4,
+      name: '一階　草の蔵', quota: 4, ease: 0.85,
       tip: 'まず草のイタチに「火」を撃とう。燃やして倒すと小判2倍。',
       map: [
         '########################',
@@ -482,8 +493,8 @@ h2{font-size:22px;color:#ffd34d;margin-bottom:8px}
         '#====.#....#..#..gig...#',
         '#ggPgg........#..gggk..#',
         '#ggig.#....#..#........#',
-        '#..S..#.C..#..^^c^^c^^c#',
-        '#..........#...........#',
+        '#.....#.C..#..^^c^^c^^c#',
+        '#..S.......#...........#',
         '########################',
       ],
     },
@@ -966,7 +977,7 @@ h2{font-size:22px;color:#ffd34d;margin-bottom:8px}
 
   const SPEC = {
     i: { hp: 3, r: 11, speed: 108, reach: 74, wind: 0.55, strike: 0.17, recover: 0.65, coin: 10, name: 'イタチ' },
-    k: { hp: 3, r: 12, speed: 62, reach: 230, wind: 0.72, strike: 0.08, recover: 0.85, coin: 14, name: '弓ガエル' },
+    k: { hp: 3, r: 12, speed: 62, reach: 230, wind: 0.9, strike: 0.08, recover: 0.85, coin: 14, name: '弓ガエル' },
     t: { hp: 7, r: 17, speed: 46, reach: 48, wind: 0.85, strike: 0.12, recover: 1.4, coin: 30, name: '石ガメ' },
     B: { hp: 90, r: 30, speed: 70, reach: 400, wind: 0.8, strike: 0.4, recover: 1.7, coin: 600, name: '大ふくろう' },
   };
@@ -1019,7 +1030,7 @@ h2{font-size:22px;color:#ffd34d;margin-bottom:8px}
 
   function spawn(type, x, y) {
     const s = SPEC[type];
-    const e = { type, x, y, r: s.r, hp: s.hp, maxHp: s.hp, state: 'idle', timer: 0, windFull: s.wind, dir: [0, 1], flash: 0, burn: 0, oiled: 0, tick: 0, kx: 0, ky: 0, awake: false, strikeT: 0, pattern: 0, hitSet: null };
+    const e = { type, x, y, r: s.r, hp: s.hp, maxHp: s.hp, state: 'idle', timer: 0, spec: HN.tune(s, S.def.ease), windFull: s.wind, dir: [0, 1], flash: 0, burn: 0, oiled: 0, tick: 0, kx: 0, ky: 0, awake: false, strikeT: 0, pattern: 0, hitSet: null };
     S.enemies.push(e);
     return e;
   }
@@ -1400,7 +1411,7 @@ h2{font-size:22px;color:#ffd34d;margin-bottom:8px}
     if (S.foeTimer <= 0) { S.foeTimer = 0.25; S.foeField = HN.distanceField(S.g, ...tileOf(p)); }
     for (const e of S.enemies) {
       if (e.hp <= 0) continue;
-      const s = SPEC[e.type];
+      const s = e.spec;
       e.flash -= dt; e.oiled -= dt; e.burn -= dt; e.tick -= dt;
       const tl = onTile(e);
       if (tl === 'o') e.oiled = 3;
@@ -1418,7 +1429,7 @@ h2{font-size:22px;color:#ffd34d;margin-bottom:8px}
       }
       const d = dist(e, p) || 1;
       if (S.power > 0 && d < e.r + 16) { if (e.tick <= 0.25) { e.tick = 0.5; hurtEnemy(e, e.type === 'B' ? 3 : 99, 'power', p); } continue; }
-      if (!e.awake) { if (d < 7.5 * T && lineClear(e, p)) e.awake = true; else continue; }
+      if (!e.awake) { if (HN.canWake(S.t, d, lineClear(e, p))) e.awake = true; else continue; }
       if (e.state === 'stun') { e.timer -= dt; if (e.timer <= 0) e.state = 'chase'; continue; }
       if (S.power > 0 && e.type !== 'B') {
         e.state = 'chase'; e.dir = [(e.x - p.x) / d, (e.y - p.y) / d];
@@ -1493,7 +1504,7 @@ h2{font-size:22px;color:#ffd34d;margin-bottom:8px}
   }
 
   function strikeStart(e) {
-    if (e.type === 'k') arrow(e.x + e.dir[0] * 14, e.y + e.dir[1] * 14, e.dir[0], e.dir[1], 250, e);
+    if (e.type === 'k') arrow(e.x + e.dir[0] * 14, e.y + e.dir[1] * 14, e.dir[0], e.dir[1], 210, e);
     if (e.type === 't') { shake = 6; A.play('blast'); S.parts.push({ x: e.x, y: e.y, vx: 0, vy: 0, life: 0.25, color: 'ring', size: 58 }); }
   }
 
@@ -1826,6 +1837,10 @@ h2{font-size:22px;color:#ffd34d;margin-bottom:8px}
   document.addEventListener('visibilitychange', () => { if (document.hidden) { persist(); pause(); } });
   // 指をなぞったときに、ページが引き下がったり更新されたりしないようにする（重ねた画面の中は動かせる）
   document.addEventListener('touchmove', (ev) => { if (!ev.target.closest('#overlay')) ev.preventDefault(); }, { passive: false });
+  // iPhoneのSafariは「拡大しない」指定を無視することがあるので、動き自体を止める
+  const stopZoom = (ev) => { if (HN.blockZoom(!!ev.target.closest('#overlay'))) ev.preventDefault(); };
+  for (const type of ['gesturestart', 'gesturechange', 'dblclick']) document.addEventListener(type, stopZoom, { passive: false });
+  for (const el of [canvas, ...document.querySelectorAll('[data-act]')]) el.addEventListener('touchend', stopZoom, { passive: false });
   addEventListener('pagehide', persist);
 
   $('overlay').addEventListener('click', (ev) => {

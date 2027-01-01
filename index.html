@@ -1,0 +1,2055 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>火ぬすみネコ</title>
+<meta name="claude:search" content="火ぬすみネコは、黒猫が塔を登り大ふくろうから火を盗む見下ろし型アクション・ローグライトのゲーム。草や油に火が燃え広がり、攻撃をぴったり返し、小判を納めるか抱えるかを選ぶ。PCとスマホで遊べる。">
+<style>
+*{margin:0;padding:0;box-sizing:border-box;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
+html,body{width:100%;height:100%;overflow:hidden;background:#100e1c;color:#fff4e0;font-family:"Hiragino Maru Gothic ProN","Hiragino Sans",sans-serif;touch-action:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+#hud{position:fixed;left:0;right:0;top:env(safe-area-inset-top);padding:8px 10px;display:none;grid-template-columns:1fr auto 1fr;gap:8px;pointer-events:none;text-shadow:0 2px 0 #000}
+body.playing #hud{display:grid}
+#hearts{color:#ff5a6e;font-size:20px;letter-spacing:1px}#hearts s{color:#4a3a55;text-decoration:none}
+.meter{position:relative;width:min(150px,30vw);height:11px;background:#0008;border:2px solid #fff6;border-radius:8px;overflow:hidden;margin-top:3px}
+#energy{height:100%;background:#a0603a}#energy.ready{background:linear-gradient(90deg,#ff5a1f,#ffd34d)}
+.meter i{position:absolute;left:60%;top:0;bottom:0;width:2px;background:#fff9}
+#status{font-size:12px;margin-top:4px}.ahead{color:#8dffb0}.behind{color:#ff9d8a}.pow{color:#ffd34d;font-size:16px}.bless{color:#9ef0ff}
+#mid{text-align:center}
+#pot{font-size:30px;font-weight:900;color:#ffd34d;line-height:1}
+#mid small{display:block;font-size:10px;opacity:.85}
+#combo{font-size:17px;font-weight:900;color:#fff;height:20px}
+#comboTrack{width:90px;height:4px;margin:0 auto;background:#0007}#comboBar{height:100%;background:#ffe14d}
+#right{text-align:right;font-size:12px}#floor b{color:#ffd34d;font-size:15px}#banked{margin-top:3px}
+#pausebtn{pointer-events:auto;margin-top:4px;background:#0008;color:#fff;border:1px solid #fff5;border-radius:6px;padding:3px 10px;font:inherit;font-size:12px}
+#boss{position:fixed;left:15%;right:15%;top:calc(env(safe-area-inset-top) + 74px);height:10px;background:#000a;border:2px solid #fff7;border-radius:6px;display:none;overflow:hidden}
+body:not(.playing) #boss{display:none!important}
+#bossFill{height:100%;background:#e0392b}
+#banner{position:fixed;left:50%;top:22%;transform:translate(-50%,-8px);width:min(92vw,460px);text-align:center;background:#1a1530e6;border:2px solid #ffd34d;border-radius:12px;padding:10px 14px;opacity:0;transition:opacity .25s,transform .25s;pointer-events:none}
+#banner.on{opacity:1;transform:translate(-50%,0)}body:not(.playing) #banner{display:none}
+#banner b{display:block;font-size:19px;color:#ffd34d}#banner span{font-size:13px}
+#pad{position:fixed;right:calc(env(safe-area-inset-right) + 8px);bottom:calc(env(safe-area-inset-bottom) + 14px);width:230px;height:200px;display:none}
+body.playing #pad{display:block}
+#pad button{position:absolute;border-radius:50%;border:2px solid #fff8;background:#2a2244cc;color:#fff;font:900 15px inherit;font-family:inherit;touch-action:none}
+#pad button small{display:block;font-size:9px;font-weight:400;opacity:.75}
+[data-act=slash]{right:0;bottom:8px;width:88px;height:88px;font-size:24px!important;background:#8a2f3acc!important}
+[data-act=dash]{right:100px;bottom:0;width:66px;height:66px}
+[data-act=fire]{right:88px;bottom:78px;width:60px;height:60px;background:#9a4a18cc!important}
+[data-act=heal]{right:8px;bottom:110px;width:56px;height:56px;background:#2d6a45cc!important}
+[data-act=hook]{right:172px;bottom:52px;width:52px;height:52px}
+[data-act=bank]{right:150px;bottom:130px;width:66px;height:66px;background:#7a6212cc!important}
+#bankbtn.hot{animation:pulse .7s infinite alternate;border-color:#ffd34d!important}
+@keyframes pulse{to{transform:scale(1.1);box-shadow:0 0 16px #ffd34d}}
+@media (hover:hover) and (pointer:fine){#pad{transform:scale(.72);transform-origin:right bottom;opacity:.85}}
+#stick{position:fixed;width:92px;height:92px;margin:-46px 0 0 -46px;border:2px solid #fff6;border-radius:50%;display:none;pointer-events:none}
+#stick div{position:absolute;left:25px;top:25px;width:38px;height:38px;border-radius:50%;background:#fff7}
+#overlay{position:fixed;inset:0;display:none;align-items:center;justify-content:center;background:#0c0a18cc;overflow:auto;padding:14px;touch-action:pan-y}
+#overlay.on{display:flex}
+.panel{width:min(100%,560px);text-align:center;margin:auto}
+h1{font-size:clamp(32px,9vw,52px);color:#ffd34d;text-shadow:0 4px 0 #8a2f1a;margin-bottom:6px}
+h2{font-size:22px;color:#ffd34d;margin-bottom:8px}
+.sub{font-size:13px;opacity:.85;margin:7px 0}.big{font-size:18px;font-weight:900;margin:8px 0;color:#9ef0ff}
+.score{font-size:58px;font-weight:900;color:#ffd34d}
+.how{list-style:none;text-align:left;display:inline-block;margin:10px 0;font-size:14px;line-height:1.9}.how b{color:#ffb86b}
+.answer{display:block;width:100%;color:#fff4e0;font-family:inherit;line-height:1.6;text-align:left;resize:none;user-select:text!important;-webkit-user-select:text!important;-webkit-touch-callout:default!important;background:#000a;border:1px solid #fff7;border-radius:8px;padding:10px;margin:10px 0;font-size:14px}
+.keys{font-size:11px;opacity:.65;line-height:1.7;margin-top:12px}
+.go{display:block;margin:12px auto 0;min-width:240px;padding:14px 24px;font:900 20px inherit;font-family:inherit;color:#2a1608;background:#ffd34d;border:0;border-bottom:5px solid #b8801a;border-radius:14px}
+.go small{display:block;font-size:10px;font-weight:400}
+.go:active{transform:translateY(3px);border-bottom-width:2px}
+.ghostbtn{margin:10px 4px 0;padding:8px 16px;background:none;color:#fff;border:1px solid #fff7;border-radius:10px;font:inherit;font-size:13px}
+.cards{display:flex;gap:10px;justify-content:center;margin:12px 0}
+.card{flex:1;min-height:170px;padding:10px 8px;background:#241d3f;color:#fff4e0;border:2px solid #8a7ac0;border-radius:12px;font-family:inherit;position:relative}
+.card:hover,.card:focus-visible{border-color:#ffd34d;background:#322858}
+.card i{position:absolute;left:7px;top:5px;font-style:normal;opacity:.5;font-size:11px}
+.card b{display:block;font-size:17px;margin:14px 0 6px}.card em{display:block;font-style:normal;margin-bottom:8px}
+.card span{font-size:12px;line-height:1.5}
+.tag{text-decoration:none;display:inline-block;font-size:11px;border-radius:5px;padding:1px 7px;margin:0 2px;background:#555}
+.t火{background:#b8401a}.t油{background:#5a3a7a}.t風{background:#3a7a80}.t刃{background:#8a2f3a}.t金{background:#8a6a10}.t速{background:#2d6a45}.t水{background:#2a5f9a}
+#floor{white-space:nowrap}
+@media (pointer:coarse){#pad button small{display:none}}
+@media (max-width:460px){#right{font-size:11px}#floor b{font-size:13px}.cards{flex-direction:column}.card{min-height:0}.card b{margin:2px 0 4px}}
+.bar{position:relative;height:30px;background:#000a;border:3px solid #fff8;border-radius:9px;margin:30px 0 16px}
+.bar .fill{height:100%;background:#d9402f;border-radius:5px}
+.bar .best{position:absolute;top:-6px;bottom:-6px;width:3px;background:#9ef0ff}.bar .best span{position:absolute;bottom:100%;left:0;font-size:10px;white-space:nowrap;color:#9ef0ff}
+.bar .goal{position:absolute;right:0;top:100%;margin-top:4px;font-size:12px;color:#ffd34d}
+</style>
+</head>
+<body>
+<canvas id="cv"></canvas>
+<div id="hud">
+  <div><div id="hearts"></div><div class="meter"><div id="energy"></div><i></i></div><div id="status"></div></div>
+  <div id="mid"><small>懐（未確定）</small><div id="pot">0</div><div id="combo"></div><div id="comboTrack"><div id="comboBar"></div></div></div>
+  <div id="right"><div id="floor"></div><div id="banked"></div><button id="pausebtn">一時停止・終わる</button></div>
+</div>
+<div id="boss"><div id="bossFill"></div></div>
+<div id="banner"></div>
+<div id="stick"><div></div></div>
+<div id="pad">
+  <button data-act="bank" id="bankbtn">納<small>E</small></button>
+  <button data-act="heal">癒<small>L</small></button>
+  <button data-act="fire">火<small>K</small></button>
+  <button data-act="hook" id="hookbtn">縄<small>Q</small></button>
+  <button data-act="dash">跳<small>Space</small></button>
+  <button data-act="slash">斬<small>J</small></button>
+</div>
+<div id="overlay"></div>
+<script>
+// 画面や音に依存しないルール。ブラウザでもnodeのテストでも同じものを使う。
+(function (root) {
+  'use strict';
+
+  const CFG = {
+    comboTime: 2.8, comboMax: 8,
+    perfectBefore: 0.11, perfectAfter: 0.07,
+    energyMax: 100, fireCost: 60, healCost: 60, energyHit: 14, energyPerfect: 24,
+    extraPrice: 300,
+    chestJackpot: 0.05, chestPity: 12,
+    powerTime: 10, powerWarn: 3,
+    bossHitCap: 3, hookRange: 8.5, perfectRest: 0.45,
+    zoneStart: 40, zoneStep: 16, zoneSteps: 5, zoneWarn: 7,
+  };
+
+  // ---- 懐の小判（未確定）と「納める」 ----
+  function newPurse() { return { pot: 0, banked: 0, heat: 0, combo: 1, timer: 0, last: null }; }
+
+  // 攻撃が当たった。技を変えたときだけ倍率が上がる。
+  function registerHit(p, method) {
+    if (p.timer > 0 && p.last !== method) p.combo = Math.min(CFG.comboMax, p.combo + 1);
+    else if (p.timer <= 0) p.combo = 1;
+    p.last = method;
+    p.timer = CFG.comboTime;
+    return p.combo;
+  }
+
+  // 小判を得る。納めずに成功を重ねるほど(heat)増え方が速くなる。
+  function earn(p, base, mult) {
+    const gain = Math.round(base * p.combo * (1 + p.heat * 0.1) * (mult || 1));
+    p.pot += gain;
+    p.heat += 1;
+    return gain;
+  }
+
+  function tickCombo(p, dt) {
+    if (p.timer <= 0) return;
+    p.timer -= dt;
+    if (p.timer <= 0) { p.timer = 0; p.combo = 1; p.last = null; }
+  }
+
+  function bank(p) {
+    const v = p.pot;
+    p.banked += v; p.pot = 0; p.heat = 0; p.combo = 1; p.timer = 0; p.last = null;
+    return v;
+  }
+
+  function spill(p) {
+    const v = p.pot;
+    p.pot = 0; p.heat = 0; p.combo = 1; p.timer = 0; p.last = null;
+    return v;
+  }
+
+  // ---- ぴったり斬り ----
+  // untilStrike: 敵の一撃まで残り秒。負なら一撃が出てからの経過。
+  function isPerfect(untilStrike, widen) {
+    const w = widen || 1;
+    return untilStrike <= CFG.perfectBefore * w && untilStrike >= -CFG.perfectAfter * w;
+  }
+
+  // 連打しているあいだは「ぴったり」にならない
+  function canPerfect(sinceLastSlash) { return sinceLastSlash >= CFG.perfectRest; }
+
+  // ---- 闇（狭まる範囲） ----
+  function zoneStepAt(t) {
+    if (t < CFG.zoneStart) return 0;
+    return Math.min(CFG.zoneSteps, 1 + Math.floor((t - CFG.zoneStart) / CFG.zoneStep));
+  }
+
+  function zoneRect(step, w, h, cx, cy) {
+    const f = step / CFG.zoneSteps;
+    const min = 4; // 最後に残る半径(マス)
+    return {
+      x0: Math.max(0, Math.floor(f * (cx - min))),
+      y0: Math.max(0, Math.floor(f * (cy - min))),
+      x1: Math.min(w - 1, Math.ceil(w - 1 - f * Math.max(0, w - 1 - cx - min))),
+      y1: Math.min(h - 1, Math.ceil(h - 1 - f * Math.max(0, h - 1 - cy - min))),
+    };
+  }
+
+  function zoneWarning(t) {
+    const step = zoneStepAt(t);
+    if (step >= CFG.zoneSteps) return null;
+    const nextAt = CFG.zoneStart + step * CFG.zoneStep;
+    const left = nextAt - t;
+    return left <= CFG.zoneWarn ? { step: step + 1, left } : null;
+  }
+
+  // ---- 宝（札） ----
+  const RELICS = [
+    { id: 'oilboots', name: '油の足袋', tags: ['油', '速'], text: '跳んだ跡に油がまかれる' },
+    { id: 'firetail', name: '火の尾', tags: ['火', '速'], text: '跳んだ跡が燃える' },
+    { id: 'bigblast', name: '大はぜ', tags: ['油', '火'], text: '爆発が大きく、威力2倍' },
+    { id: 'gust', name: 'つむじ風', tags: ['風', '火'], text: '火の術が敵を吹き飛ばし、火が遠くへ走る' },
+    { id: 'bell', name: '返しの鈴', tags: ['刃'], text: 'ぴったりが取りやすく、決めると衝撃波' },
+    { id: 'emberclaw', name: '火走り爪', tags: ['刃', '火'], text: '3回目の斬りは炎が飛ぶ' },
+    { id: 'oilclaw', name: '油ひっかき', tags: ['刃', '油'], text: '斬った敵の足元が油になる' },
+    { id: 'longclaw', name: '長い爪', tags: ['刃'], text: '斬りが広く、全方向に届く' },
+    { id: 'furcoat', name: '火ねずみの衣', tags: ['水', '火'], text: '火と爆発で傷つかない' },
+    { id: 'inferno', name: '業火', tags: ['火'], text: '火の威力が「火」の札の数だけ掛け算' },
+    { id: 'lucky', name: '招き小判', tags: ['金'], text: '小判が1.5倍' },
+    { id: 'thriving', name: '商売繁盛', tags: ['金'], text: '小判が「金」の札の数だけさらに増える' },
+    { id: 'hammer', name: '打ち出の小槌', tags: ['金', '刃'], text: 'ぴったりで倒すと懐が1.25倍' },
+    { id: 'breeze', name: '追い風', tags: ['風', '速'], text: '足が速く、跳びがすぐ戻る' },
+    { id: 'purr', name: 'ごろごろ', tags: ['速'], text: '毛づくろいが一瞬で終わる' },
+  ];
+
+  // 3つとも同じ系統にはしない。持っている札は出さない。
+  function offerRelics(owned, rng) {
+    const pool = RELICS.filter((r) => !owned.includes(r.id));
+    for (let i = pool.length - 1; i > 0; i--) {
+      const j = Math.floor(rng() * (i + 1));
+      [pool[i], pool[j]] = [pool[j], pool[i]];
+    }
+    const out = pool.slice(0, 3);
+    if (out.length === 3 && out.every((r) => r.tags[0] === out[0].tags[0])) {
+      const other = pool.slice(3).find((r) => r.tags[0] !== out[0].tags[0]);
+      if (other) out[2] = other;
+    }
+    return out;
+  }
+
+  function tagCount(owned, tag) {
+    return RELICS.filter((r) => owned.includes(r.id) && r.tags.includes(tag)).length;
+  }
+
+  function coinMultiplier(owned) {
+    let m = 1;
+    if (owned.includes('lucky')) m *= 1.5;
+    if (owned.includes('thriving')) m *= 1 + 0.5 * tagCount(owned, '金');
+    return m;
+  }
+
+  function fireMultiplier(owned, oiled) {
+    let m = 1;
+    if (owned.includes('inferno')) m *= Math.max(1, tagCount(owned, '火'));
+    if (oiled) m *= 3;
+    return m;
+  }
+
+  // ---- びっくり宝箱 ----
+  function rollChest(state, rng) {
+    state.sinceJackpot += 1;
+    if (state.sinceJackpot >= CFG.chestPity || rng() < CFG.chestJackpot) {
+      state.sinceJackpot = 0;
+      return 'jackpot';
+    }
+    return 'small';
+  }
+
+  // 掛け算が育っても、大ふくろうは一撃では沈まない
+  function bossDamage(d) { return Math.min(CFG.bossHitCap, d); }
+
+  // 地形や同士討ちで仕留めると、直接斬るより得になる
+  const byTerrain = (method) => method === 'fire' || method === 'blast' || method === 'friendly';
+  function killBonus(method) { return byTerrain(method) ? { coin: 2, energy: 25 } : { coin: 1, energy: 0 }; }
+
+  // 火の術がどこまで燃やすかの下見。地図の写しで燃やすので、本物は変わらない。
+  function previewFire(g, cx, cy, radius, seconds) {
+    const c = { w: g.w, h: g.h, tiles: g.tiles.map((r) => r.slice()), fire: new Map() };
+    const seen = new Set();
+    const mark = () => { for (const k of c.fire.keys()) seen.add(k); };
+    for (let j = -radius; j <= radius; j++) for (let i = -radius; i <= radius; i++) ignite(c, cx + i, cy + j);
+    mark();
+    for (let t = 0; t < seconds; t += 0.05) { stepFire(c, 0.05); mark(); }
+    return [...seen].map((k) => [k % g.w, Math.floor(k / g.w)]);
+  }
+
+  // ---- 巻き返し ----
+  function hasBlessing(hp) { return hp > 0 && hp <= 2; }
+  function energyGain(base, hp) { return hasBlessing(hp) ? base * 2 : base; }
+
+  // ---- 惜しかった：塔全体でどこまで来たか(0..1) ----
+  function towerProgress(floorIndex, floorCount, within) {
+    const w = Math.max(0, Math.min(1, within));
+    return Math.max(0, Math.min(1, (floorIndex + w) / floorCount));
+  }
+
+  // ---- 残像：出口までの残り距離が同じ地点に、自己ベストは何秒で着いたか ----
+  // trail: [[x, y, 残り距離], ...] を 1/20 秒ごとに記録したもの
+  function ghostGap(trail, remaining, now) {
+    if (!trail || !trail.length) return null;
+    for (let i = 0; i < trail.length; i++) {
+      if (trail[i][2] <= remaining) return i / 20 - now; // 正なら自分が先行
+    }
+    return null;
+  }
+
+  function betterTrail(oldTrail, newTrail) {
+    if (!oldTrail || !oldTrail.length) return newTrail;
+    return newTrail.length < oldTrail.length ? newTrail : oldTrail;
+  }
+
+  // ---- 地形（草・油・水・風・火） ----
+  const WIND = { '>': [1, 0], '<': [-1, 0], n: [0, -1], u: [0, 1] };
+
+  function parseMap(rows) {
+    const h = rows.length, w = rows[0].length;
+    const tiles = [], things = [];
+    for (let y = 0; y < h; y++) {
+      tiles.push([]);
+      for (let x = 0; x < w; x++) {
+        const c = rows[y][x];
+        if ('#.gow^=X'.includes(c) || WIND[c]) tiles[y].push(c);
+        else { tiles[y].push('.'); things.push({ c, x, y }); }
+      }
+    }
+    return { w, h, tiles, things, fire: new Map() };
+  }
+
+  const tileAt = (g, x, y) => (x < 0 || y < 0 || x >= g.w || y >= g.h ? '#' : g.tiles[y][x]);
+  const walkable = (t) => t !== '#' && t !== 'X' && t !== '=';
+  const flammable = (t) => t === 'g' || t === 'o';
+
+  // 火をつける。油なら爆発の印を返す。
+  function ignite(g, x, y) {
+    const t = tileAt(g, x, y);
+    const key = y * g.w + x;
+    if (!flammable(t) || g.fire.has(key)) return null;
+    g.fire.set(key, { x, y, age: 0, life: t === 'o' ? 4 : 2.6, fuel: t });
+    return t === 'o' ? 'blast' : 'burn';
+  }
+
+  // 時間を進める。爆発したマスの一覧を返す。
+  function stepFire(g, dt) {
+    const blasts = [];
+    const toLight = [];
+    for (const [key, f] of g.fire) {
+      f.age += dt;
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = f.x + dx, ny = f.y + dy;
+        if (!flammable(tileAt(g, nx, ny)) || g.fire.has(ny * g.w + nx)) continue;
+        const wind = WIND[tileAt(g, f.x, f.y)] || windNear(g, f.x, f.y);
+        let delay = tileAt(g, nx, ny) === 'o' ? 0.12 : 0.45;
+        if (wind) {
+          const along = wind[0] * dx + wind[1] * dy;
+          if (along > 0) delay *= 0.35;
+          if (along < 0) continue; // 風上には燃え広がらない
+        }
+        if (f.age >= delay) toLight.push([nx, ny]);
+      }
+      if (f.age >= f.life) { g.fire.delete(key); g.tiles[f.y][f.x] = '.'; }
+    }
+    for (const [x, y] of toLight) if (ignite(g, x, y) === 'blast') blasts.push([x, y]);
+    return blasts;
+  }
+
+  // 風のマスは地形記号そのものなので、隣に風があれば燃えている草にも効く
+  function windNear(g, x, y) {
+    for (let i = 1; i <= 2; i++) {
+      for (const [k, [dx, dy]] of Object.entries(WIND)) {
+        if (tileAt(g, x - dx * i, y - dy * i) === k) return [dx, dy];
+      }
+    }
+    return null;
+  }
+
+  function breakWalls(g, x, y, r) {
+    let n = 0;
+    for (let j = Math.floor(y - r); j <= y + r; j++) {
+      for (let i = Math.floor(x - r); i <= x + r; i++) {
+        if (tileAt(g, i, j) === 'X' && Math.hypot(i - x, j - y) <= r) { g.tiles[j][i] = '.'; n++; }
+      }
+    }
+    return n;
+  }
+
+  // 2点（マス単位）の間に壁がないか。穴は見通せる。
+  function lineClear(g, ax, ay, bx, by) {
+    const n = Math.ceil(Math.hypot(bx - ax, by - ay) * 3.2);
+    for (let i = 1; i < n; i++) {
+      const t = tileAt(g, Math.floor(ax + ((bx - ax) * i) / n), Math.floor(ay + ((by - ay) * i) / n));
+      if (t === '#' || t === 'X') return false;
+    }
+    return true;
+  }
+
+  // 目的地からの歩数表。敵の追跡と、残像の秒差に使う。
+  function distanceField(g, tx, ty) {
+    const d = new Array(g.w * g.h).fill(Infinity);
+    if (!walkable(tileAt(g, tx, ty))) return d;
+    d[ty * g.w + tx] = 0;
+    const q = [[tx, ty]];
+    for (let i = 0; i < q.length; i++) {
+      const [x, y] = q[i];
+      for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+        const nx = x + dx, ny = y + dy;
+        if (!walkable(tileAt(g, nx, ny))) continue;
+        const k = ny * g.w + nx;
+        if (d[k] !== Infinity) continue;
+        d[k] = d[y * g.w + x] + 1;
+        q.push([nx, ny]);
+      }
+    }
+    return d;
+  }
+
+  // 猫（画面上の sx, sy）がボタンに近づいたら、ステージをずらす量を返す。
+  // 手前から少しずつ効かせて、急に飛ばないようにする。
+  function avoidPad(sx, sy, pad, portrait) {
+    const gap = 28, ramp = 90;
+    const none = { x: 0, y: 0 };
+    if (!pad.width) return none;
+    const left = pad.left - gap, top = pad.top - gap;
+    const near = (v, edge) => Math.max(0, Math.min(1, (v - (edge - ramp)) / ramp));
+    if (portrait) return { x: 0, y: Math.max(0, sy - top) * near(sx, left) };
+    return { x: Math.max(0, sx - left) * near(sy, top), y: 0 };
+  }
+
+  // 遊んだ記録。終わるときにLINEへ貼れる文章にする。名前などの個人情報は持たない。
+  const newLog = () => ({
+    seconds: 0, runs: 0, clears: 0, best: 0, answer: '', perfect: 0, spills: 0, pauses: 0,
+    floorSec: {}, deaths: [], hurts: {}, kills: {}, picks: [],
+    actions: { slash: 0, dash: 0, fire: 0, heal: 0, bank: 0, hook: 0 },
+  });
+
+  const clockText = (sec) => `${Math.floor(sec / 60)}分${Math.floor(sec % 60)}秒`;
+  const countBy = (list) => list.reduce((m, k) => ((m[k] = (m[k] || 0) + 1), m), {});
+  const listCounts = (m, fmt) => Object.entries(m).map(([k, v]) => fmt(k, v)).join('、') || 'なし';
+
+  function reportText(log, { floorName, money, device }) {
+    const answers = { yes: '遊びたい', no: 'たぶん買わない' };
+    const killNames = { slash: '斬り', perfect: 'ぴったり', fire: '火', blast: '爆発', friendly: '同士討ち', power: '百年の火' };
+    const a = log.actions;
+    return [
+      '【火ぬすみネコ 遊んだ記録】',
+      `続き${CFG.extraPrice}円：${answers[log.answer] || '未回答'}`,
+      `遊んだ時間：${clockText(log.seconds)}`,
+      `挑戦回数：${log.runs}回／クリア：${log.clears}回`,
+      `いちばん先：${floorName}`,
+      `倒れた：${log.deaths.length}回（${listCounts(countBy(log.deaths.map((d) => d.floor)), (k, v) => `${k}で${v}回`)}）`,
+      `倒された原因：${listCounts(countBy(log.deaths.map((d) => d.cause)), (k, v) => `${k}${v}`)}`,
+      `ダメージ：${listCounts(log.hurts, (k, v) => `${k}${v}`)}`,
+      `倒した敵：${listCounts(log.kills, (k, v) => `${killNames[k] || k}${v}`)}`,
+      `使った回数：斬る${a.slash}／跳ぶ${a.dash}／火${a.fire}／回復${a.heal}／納める${a.bank}／鉤縄${a.hook}`,
+      `ぴったり：${log.perfect}回／小判をこぼした：${log.spills}回`,
+      `小判の最高：${money}`,
+      `一時停止：${log.pauses}回`,
+      `階ごとの時間：${listCounts(log.floorSec, (k, v) => `${k} ${clockText(v)}`)}`,
+      `選んだ宝：${log.picks.join('、') || 'なし'}`,
+      `端末：${device}`,
+      '',
+      '■ひとこと（書き足してください）',
+      '面白かった所：',
+      'いやだった所：',
+      'もう一回やりたい？：',
+    ].join('\n');
+  }
+
+  const api = {
+    CFG, RELICS, WIND, newPurse, registerHit, earn, tickCombo, bank, spill, isPerfect,
+    zoneStepAt, zoneRect, zoneWarning, offerRelics, tagCount, coinMultiplier, fireMultiplier,
+    rollChest, killBonus, previewFire, bossDamage, canPerfect, hasBlessing, energyGain, towerProgress, ghostGap, betterTrail,
+    parseMap, tileAt, walkable, flammable, ignite, stepFire, breakWalls, distanceField, lineClear, avoidPad, newLog, reportText,
+  };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  else root.HN = api;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+// 階の地図。毎回同じ形なので、覚えるほど速くなる。
+// # 壁 . 床 g 草 o 油 w 水 ^ 棘 = 穴 X ひび壁 > < n u 風
+// S 開始 E 階段 i イタチ k 弓ガエル t 石ガメ B 大ふくろう
+// C 宝箱 c 小判 P 縄の杭 K 鉤縄 Z 百年の火 R 社の火
+(function (root) {
+  'use strict';
+  const FLOORS = [
+    {
+      name: '一階　草の蔵', quota: 4,
+      tip: 'まず草のイタチに「火」を撃とう。燃やして倒すと小判2倍。',
+      map: [
+        '########################',
+        '#.........#..........E.#',
+        '#..ggg....#..k...#.....#',
+        '#..gig....#......#.....#',
+        '#..ggg...........##X####',
+        '#......ww...gg....ooo..#',
+        '#......ww..ggggi.......#',
+        '####..######..####..####',
+        '#====.#....#..#........#',
+        '#=PC=.#.i..#..#..ggg...#',
+        '#====.#....#..#..gig...#',
+        '#ggPgg........#..gggk..#',
+        '#ggig.#....#..#........#',
+        '#..S..#.C..#..^^c^^c^^c#',
+        '#..........#...........#',
+        '########################',
+      ],
+    },
+    {
+      name: '二階　風の回廊', quota: 7,
+      tip: '火は風下へ走る。弓ガエルの矢は、敵にも当たる。',
+      map: [
+        '########################',
+        '#E....#.......>>>gggg..#',
+        '#.....#.tk.......gggg..#',
+        '#..i..X.ooo......ggtg..#',
+        '###.###....####........#',
+        '#.....#....#==#####..###',
+        '#..t.......#=PC=#...k..#',
+        '#..........#====#..i...#',
+        '#.gggggg...#..P....ww..#',
+        '#.ggiggg...######.iww..#',
+        '#.gggggg>>>>.....#.....#',
+        '####..###########...k..#',
+        '#C.....^c^c^c^.........#',
+        '#i####################.#',
+        '#...........S..........#',
+        '########################',
+      ],
+    },
+    { name: '火守りの社', rest: true, tip: '敵はいない。深呼吸して、次へ。', map: [
+      '################',
+      '#wwww......wwww#',
+      '#ww..........ww#',
+      '#w.....R......w#',
+      '#..............#',
+      '#..gg......gg..#',
+      '#..gg..C...gg..#',
+      '#.......E......#',
+      '#..............#',
+      '#......S.......#',
+      '################',
+    ] },
+    {
+      name: '三階　縄の武具庫', quota: 8,
+      tip: '鉤縄が眠っている。届かなかった場所を思い出そう。',
+      map: [
+        '########################',
+        '#..C..#====...#.......E#',
+        '#.....#=PZ=...#.ooo..k.#',
+        '#..t..#====.P.#.o^o..t.#',
+        '#.....#.......#.ooo....#',
+        '##..###..k....###...####',
+        '#....i...gg.......k....#',
+        '#..i....gggg...........#',
+        '#.......gggg...i####t..#',
+        '###i.####gg###..#K...i.#',
+        '#......#....##..#......#',
+        '#.www..#..t.....####...#',
+        '#.wkw.......k..........#',
+        '#.www..#....##..^^^....#',
+        '#..S...#..i.##.....C...#',
+        '########################',
+      ],
+    },
+    {
+      name: '四階　油の炉', quota: 11,
+      tip: '油の上の敵には、火が3倍。自分も同じ。',
+      map: [
+        '########################',
+        '#E...#.oooo..k..====C..#',
+        '#..i.#.otoo.....=P.=...#',
+        '#....X.oooo.....====.t.#',
+        '#....#......k....P.....#',
+        '##..####..gggg..####..##',
+        '#.......oggggggk.......#',
+        '#.ki....oggiggg...i....#',
+        '#.......oogggg.........#',
+        '###..###..>>>>..###t.###',
+        '#....#.....ww.....#....#',
+        '#.k..#..t..ww..k..#..C.#',
+        '#....^^....gg....i^^...#',
+        '#.C..#.i...gg.....#.ii.#',
+        '#....#......S.....#....#',
+        '########################',
+      ],
+    },
+    { name: '火守りの社・上', rest: true, tip: '頂はすぐそこ。納めるか、抱えて挑むか。', map: [
+      '################',
+      '#ww..........ww#',
+      '#w.....R......w#',
+      '#..............#',
+      '#...gg....gg...#',
+      '#..............#',
+      '#...C...E...C..#',
+      '#..............#',
+      '#......S.......#',
+      '################',
+    ] },
+    {
+      name: '頂　大ふくろうの巣', boss: true, quota: 0,
+      tip: '火を盗め。急降下のあとが、ふくろうの隙。',
+      map: [
+        '######################',
+        '#....gggg....gggg....#',
+        '#.oo.gggg....gggg.oo.#',
+        '#.oo......B.......oo.#',
+        '#....................#',
+        '#>>>>..ww....ww..<<<<#',
+        '#......ww....ww......#',
+        '#..gg............gg..#',
+        '#..gg....oooo....gg..#',
+        '#....................#',
+        '#.P......gggg.....P..#',
+        '#.........S..........#',
+        '######################',
+      ],
+    },
+  ];
+  if (typeof module !== 'undefined' && module.exports) module.exports = FLOORS;
+  else root.HN_FLOORS = FLOORS;
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+// 効果音と曲はすべてその場で合成する（素材ファイルなし）。
+(function (root) {
+  'use strict';
+  let ac = null, master = null, musicGain = null, noiseBuf = null;
+  let mode = 'rest', nextAt = 0, step = 0, muted = false;
+
+  function init() {
+    if (ac) { if (ac.state === 'suspended') ac.resume(); return; }
+    const C = root.AudioContext || root.webkitAudioContext;
+    if (!C) return;
+    ac = new C();
+    master = ac.createGain(); master.gain.value = muted ? 0 : 0.6; master.connect(ac.destination);
+    musicGain = ac.createGain(); musicGain.gain.value = 0.22; musicGain.connect(master);
+    noiseBuf = ac.createBuffer(1, ac.sampleRate, ac.sampleRate);
+    const d = noiseBuf.getChannelData(0);
+    for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+    nextAt = ac.currentTime;
+  }
+
+  function tone(freq, dur, type, vol, slideTo, when, out) {
+    if (!ac) return;
+    const t = when || ac.currentTime;
+    const o = ac.createOscillator(), g = ac.createGain();
+    o.type = type || 'square';
+    o.frequency.setValueAtTime(freq, t);
+    if (slideTo) o.frequency.exponentialRampToValueAtTime(Math.max(20, slideTo), t + dur);
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    o.connect(g); g.connect(out || master);
+    o.start(t); o.stop(t + dur + 0.02);
+  }
+
+  function noise(dur, vol, freq, type, when, out) {
+    if (!ac) return;
+    const t = when || ac.currentTime;
+    const s = ac.createBufferSource(), f = ac.createBiquadFilter(), g = ac.createGain();
+    s.buffer = noiseBuf; f.type = type || 'lowpass'; f.frequency.value = freq;
+    g.gain.setValueAtTime(vol, t);
+    g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+    s.connect(f); f.connect(g); g.connect(out || master);
+    s.start(t, Math.random() * 0.5); s.stop(t + dur + 0.02);
+  }
+
+  const SFX = {
+    slash: () => noise(0.09, 0.25, 2600, 'highpass'),
+    hit: (p) => { tone(240 * p, 0.09, 'square', 0.22, 120 * p); noise(0.06, 0.2, 1800); },
+    clang: () => { tone(1900, 0.08, 'triangle', 0.18, 1500); },
+    perfect: () => { tone(880, 0.12, 'square', 0.25); tone(1320, 0.3, 'triangle', 0.3); tone(1760, 0.35, 'sine', 0.2); },
+    dash: () => noise(0.14, 0.18, 900, 'bandpass'),
+    fire: () => { noise(0.35, 0.35, 700); tone(180, 0.3, 'sawtooth', 0.12, 90); },
+    blast: () => { noise(0.5, 0.7, 420); tone(90, 0.45, 'sine', 0.5, 35); },
+    hurt: () => { tone(320, 0.25, 'sawtooth', 0.3, 80); noise(0.2, 0.3, 900); },
+    coin: (p) => tone(1100 * p, 0.07, 'square', 0.09, 1650 * p),
+    spill: () => { for (let i = 0; i < 6; i++) tone(1500 - i * 170, 0.09, 'square', 0.1, 0, ac && ac.currentTime + i * 0.05); },
+    bank: () => { [660, 880, 1100, 1320].forEach((f, i) => tone(f, 0.16, 'triangle', 0.25, 0, ac && ac.currentTime + i * 0.06)); },
+    heal: () => { [392, 523, 659].forEach((f, i) => tone(f, 0.35, 'sine', 0.25, 0, ac && ac.currentTime + i * 0.1)); },
+    tele_i: () => tone(500, 0.18, 'sawtooth', 0.09, 900),
+    tele_k: () => { tone(150, 0.3, 'sine', 0.3, 300); },
+    tele_t: () => { tone(70, 0.5, 'triangle', 0.45, 110); },
+    tele_B: () => { tone(330, 0.45, 'sawtooth', 0.14, 210); tone(440, 0.45, 'square', 0.07, 280); },
+    die: () => tone(520, 0.18, 'square', 0.15, 130),
+    chest: () => { for (let i = 0; i < 10; i++) noise(0.04, 0.18, 1400, 'bandpass', ac && ac.currentTime + i * 0.11); },
+    jackpot: () => { [523, 659, 784, 1046, 1318].forEach((f, i) => tone(f, 0.4, 'square', 0.14, 0, ac && ac.currentTime + i * 0.07)); },
+    warn: () => { tone(220, 0.14, 'square', 0.14); tone(220, 0.14, 'square', 0.14, 0, ac && ac.currentTime + 0.2); },
+    hook: () => { noise(0.2, 0.2, 3000, 'highpass'); tone(300, 0.18, 'triangle', 0.2, 700); },
+    open: () => { tone(330, 0.5, 'triangle', 0.25, 660); },
+    pick: () => tone(700, 0.15, 'triangle', 0.25, 1050),
+  };
+
+  // 曲：五音音階を小節ごとに並べるだけの小さなシーケンサー
+  const SONGS = {
+    battle: { bpm: 126, bass: [110, 0, 110, 0, 131, 0, 98, 0], lead: [440, 0, 523, 587, 0, 523, 440, 0, 392, 0, 440, 0, 330, 392, 0, 0], drum: true },
+    boss: { bpm: 150, bass: [98, 98, 0, 98, 117, 0, 87, 87], lead: [587, 0, 587, 698, 0, 587, 523, 0, 440, 523, 587, 0, 392, 0, 440, 0], drum: true },
+    power: { bpm: 176, bass: [131, 165, 196, 165, 175, 220, 196, 247], lead: [523, 659, 784, 1046, 784, 659, 523, 659, 587, 740, 880, 1175, 880, 740, 587, 740], drum: true },
+    rest: { bpm: 70, bass: [110, 0, 0, 0, 87, 0, 0, 0], lead: [659, 0, 0, 0, 587, 0, 523, 0, 440, 0, 0, 0, 0, 0, 0, 0], drum: false },
+  };
+
+  function music() {
+    if (!ac || muted) return;
+    const s = SONGS[mode];
+    if (!s) return;
+    const beat = 60 / s.bpm / 2;
+    if (nextAt < ac.currentTime) nextAt = ac.currentTime + 0.05;
+    while (nextAt < ac.currentTime + 0.15) {
+      const b = s.bass[step % s.bass.length], l = s.lead[step % s.lead.length];
+      if (b) tone(b, beat * 1.6, 'triangle', 0.55, 0, nextAt, musicGain);
+      if (l) tone(l, beat * (s.drum ? 0.9 : 3), s.drum ? 'square' : 'sine', s.drum ? 0.16 : 0.4, 0, nextAt, musicGain);
+      if (s.drum && step % 2 === 0) noise(0.05, step % 4 === 2 ? 0.45 : 0.18, step % 4 === 2 ? 1800 : 6000, 'highpass', nextAt, musicGain);
+      nextAt += beat; step++;
+    }
+  }
+
+  root.HN_AUDIO = {
+    init, music,
+    play(name, pitch) { if (ac && !muted && SFX[name]) SFX[name](pitch || 1); },
+    mode(m) { if (m !== mode) { mode = m; step = 0; } },
+    mute(v) { muted = v; if (master) master.gain.value = v ? 0 : 0.6; },
+    get muted() { return muted; },
+  };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+// 絵はすべて線と図形で描く。
+(function (root) {
+  'use strict';
+  const HN = root.HN;
+  const T = 32;
+  const TAU = Math.PI * 2;
+
+  const circle = (c, x, y, r, fill) => { c.beginPath(); c.arc(x, y, r, 0, TAU); c.fillStyle = fill; c.fill(); };
+  const oval = (c, x, y, rx, ry, fill, rot) => { c.beginPath(); c.ellipse(x, y, rx, ry, rot || 0, 0, TAU); c.fillStyle = fill; c.fill(); };
+  const poly = (c, pts, fill) => { c.beginPath(); pts.forEach(([x, y], i) => (i ? c.lineTo(x, y) : c.moveTo(x, y))); c.closePath(); c.fillStyle = fill; c.fill(); };
+  const hash = (x, y) => { const n = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return n - Math.floor(n); };
+
+  function tile(c, g, x, y, time) {
+    const t = g.tiles[y][x], px = x * T, py = y * T, h = hash(x, y);
+    if (t === '#') {
+      const below = HN.tileAt(g, x, y + 1);
+      c.fillStyle = '#2b2a45'; c.fillRect(px, py, T, T);
+      if (below !== '#') { c.fillStyle = '#55527d'; c.fillRect(px, py + T - 12, T, 12); c.fillStyle = '#1a192c'; c.fillRect(px, py + T - 2, T, 2); }
+      c.fillStyle = '#34325a'; c.fillRect(px + (h * 14 | 0) + 2, py + 4, 10, 5);
+      return;
+    }
+    if (t === '=') {
+      c.fillStyle = '#0b0a14'; c.fillRect(px, py, T, T);
+      if (HN.tileAt(g, x, y - 1) !== '=') { c.fillStyle = '#2b2740'; c.fillRect(px, py, T, 7); }
+      if (h > 0.6) circle(c, px + h * 30, py + 18, 1, '#5f5a8a');
+      return;
+    }
+    c.fillStyle = (x + y) % 2 ? '#8b7a68' : '#857462'; c.fillRect(px, py, T, T);
+    if (h > 0.82) { c.fillStyle = '#7a6a59'; c.fillRect(px + 6, py + 20, 9, 2); }
+    if (t === 'g') {
+      c.fillStyle = '#4e7d3a'; c.fillRect(px, py, T, T);
+      c.strokeStyle = '#8fc45b'; c.lineWidth = 2;
+      const sway = Math.sin(time * 2 + h * 9) * 1.6;
+      for (let i = 0; i < 5; i++) {
+        const gx = px + 4 + ((h * 97 * (i + 1)) % 24), gy = py + 12 + ((h * 53 * (i + 2)) % 18);
+        c.beginPath(); c.moveTo(gx, gy); c.lineTo(gx + sway, gy - 9); c.stroke();
+      }
+    } else if (t === 'o') {
+      c.fillStyle = '#2a1f35';
+      const oily = (dx, dy) => HN.tileAt(g, x + dx, y + dy) === 'o';
+      oval(c, px + 16, py + 16, 15, 14, '#2a1f35');
+      if (oily(1, 0)) c.fillRect(px + 16, py + 3, 17, 26);
+      if (oily(-1, 0)) c.fillRect(px - 1, py + 3, 17, 26);
+      if (oily(0, 1)) c.fillRect(px + 3, py + 16, 26, 17);
+      if (oily(0, -1)) c.fillRect(px + 3, py - 1, 26, 17);
+      oval(c, px + 11 + h * 6, py + 11, 6, 3, 'rgba(190,140,255,.45)', -0.4);
+    } else if (t === 'w') {
+      c.fillStyle = '#2f6d9e'; c.fillRect(px, py, T, T);
+      c.strokeStyle = 'rgba(190,235,255,.55)'; c.lineWidth = 1.5;
+      const o = Math.sin(time * 2.5 + x + y * 2) * 3;
+      c.beginPath(); c.moveTo(px + 6 + o, py + 11); c.quadraticCurveTo(px + 12 + o, py + 7, px + 18 + o, py + 11); c.stroke();
+      c.beginPath(); c.moveTo(px + 14 - o, py + 24); c.quadraticCurveTo(px + 20 - o, py + 20, px + 26 - o, py + 24); c.stroke();
+    } else if (t === '^') {
+      for (let i = 0; i < 3; i++) for (let j = 0; j < 2; j++) {
+        const sx = px + 3 + i * 10, sy = py + 13 + j * 15;
+        poly(c, [[sx, sy], [sx + 4, sy - 11], [sx + 8, sy]], '#d9d6e6');
+        poly(c, [[sx + 4, sy - 11], [sx + 8, sy], [sx + 4, sy]], '#8f8aa8');
+      }
+    } else if (t === 'X') {
+      c.fillStyle = '#6a5f7d'; c.fillRect(px, py, T, T);
+      c.strokeStyle = '#1d1830'; c.lineWidth = 2;
+      c.beginPath(); c.moveTo(px + 6, py + 2); c.lineTo(px + 17, py + 13); c.lineTo(px + 11, py + 20); c.lineTo(px + 22, py + 31); c.moveTo(px + 17, py + 13); c.lineTo(px + 29, py + 9); c.stroke();
+      if (Math.sin(time * 3 + h * 6) > 0.85) star(c, px + 20, py + 10, 5, '#fff6b0');
+    } else if (HN.WIND[t]) {
+      const [dx, dy] = HN.WIND[t];
+      c.strokeStyle = 'rgba(225,245,255,.5)'; c.lineWidth = 2;
+      for (let i = 0; i < 2; i++) {
+        const p = ((time * 1.4 + i * 0.5 + h) % 1) * T - T / 2;
+        const cx = px + 16 + dx * p + dy * (i ? 7 : -7), cy = py + 16 + dy * p + dx * (i ? 7 : -7);
+        c.beginPath(); c.moveTo(cx - dx * 7, cy - dy * 7); c.lineTo(cx + dx * 5, cy + dy * 5); c.stroke();
+      }
+    }
+  }
+
+  function flame(c, x, y, s, time, seed) {
+    for (const [col, k] of [['#ff5a1f', 1], ['#ffa62b', 0.66], ['#ffe66d', 0.36]]) {
+      const w = 11 * s * k, hgt = (20 + Math.sin(time * 13 + seed * 7) * 5) * s * k;
+      c.beginPath(); c.moveTo(x - w, y);
+      c.quadraticCurveTo(x - w * 0.9, y - hgt * 0.55, x + Math.sin(time * 9 + seed) * 3 * s, y - hgt);
+      c.quadraticCurveTo(x + w * 0.9, y - hgt * 0.55, x + w, y);
+      c.quadraticCurveTo(x, y + w * 0.8, x - w, y);
+      c.fillStyle = col; c.fill();
+    }
+  }
+
+  function star(c, x, y, r, fill) {
+    const pts = [];
+    for (let i = 0; i < 10; i++) {
+      const a = -Math.PI / 2 + (i * Math.PI) / 5, rr = i % 2 ? r * 0.45 : r;
+      pts.push([x + Math.cos(a) * rr, y + Math.sin(a) * rr]);
+    }
+    poly(c, pts, fill);
+  }
+
+  function shadow(c, x, y, r) { oval(c, x, y + r * 0.75, r, r * 0.4, 'rgba(0,0,0,.28)'); }
+
+  // 黒猫。尻尾の先に火種が灯る。
+  function cat(c, x, y, face, time, opt) {
+    const o = opt || {};
+    const [fx, fy] = face;
+    c.save();
+    if (o.ghost) c.globalAlpha = 0.34;
+    else if (o.blink) c.globalAlpha = 0.45;
+    const fur = o.ghost ? '#bfe6ff' : o.power ? '#ffcf4a' : '#1b1722';
+    if (!o.ghost) shadow(c, x, y, 12);
+    if (o.blessing) { c.strokeStyle = `rgba(150,230,255,${0.55 + Math.sin(time * 8) * 0.3})`; c.lineWidth = 3; c.beginPath(); c.arc(x, y - 4, 20, 0, TAU); c.stroke(); }
+    const bob = o.moving ? Math.abs(Math.sin(time * 14)) * 2.5 : Math.sin(time * 3) * 0.6;
+    const tx = x - fx * 15 + Math.sin(time * 4) * 3, ty = y - 8 - fy * 8 - bob;
+    c.strokeStyle = fur; c.lineWidth = 5; c.lineCap = 'round';
+    c.beginPath(); c.moveTo(x - fx * 6, y + 2); c.quadraticCurveTo(x - fx * 20, y + 4, tx, ty); c.stroke();
+    if (!o.ghost) flame(c, tx, ty + 1, 0.48, time, 2);
+    oval(c, x, y - bob + 1, 10.5, 9.5, fur);
+    const hx = x + fx * 4, hy = y - 9 - bob + fy * 3;
+    circle(c, hx, hy, 9.5, fur);
+    poly(c, [[hx - 9, hy - 3], [hx - 8, hy - 15], [hx - 2, hy - 8]], fur);
+    poly(c, [[hx + 9, hy - 3], [hx + 8, hy - 15], [hx + 2, hy - 8]], fur);
+    if (fy > -0.6) {
+      const ex = fx * 3;
+      oval(c, hx - 3.6 + ex, hy - 0.5, 2.4, 3, o.ghost ? '#fff' : '#ffe14d');
+      oval(c, hx + 3.6 + ex, hy - 0.5, 2.4, 3, o.ghost ? '#fff' : '#ffe14d');
+      oval(c, hx - 3.6 + ex, hy - 0.3, 0.8, 2.4, '#000');
+      oval(c, hx + 3.6 + ex, hy - 0.3, 0.8, 2.4, '#000');
+    }
+    if (!o.ghost) { c.strokeStyle = '#d9402f'; c.lineWidth = 2.5; c.beginPath(); c.arc(hx, hy + 2, 8, 0.25 * Math.PI, 0.75 * Math.PI); c.stroke(); }
+    c.restore();
+  }
+
+  function enemy(c, e, time) {
+    const wind = e.state === 'wind', open = e.state === 'recover' || e.state === 'stun';
+    const k = wind ? 1 - e.timer / e.windFull : 0;
+    const shake = wind ? Math.sin(time * 70) * 1.6 * k : 0;
+    const x = e.x + shake, y = e.y;
+    const [fx, fy] = e.dir;
+    const white = e.flash > 0;
+    const col = (v) => (white ? '#fff' : v);
+    shadow(c, e.x, e.y, e.r);
+    if (e.type === 'i') { // イタチ：細長い。構えは身を沈めて耳を伏せる
+      const sq = wind ? 1 - k * 0.45 : 1;
+      c.strokeStyle = col('#c46a2b'); c.lineWidth = 5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x - fx * 10, y - fy * 6); c.quadraticCurveTo(x - fx * 22, y - 10, x - fx * 24, y + Math.sin(time * 8) * 4); c.stroke();
+      oval(c, x, y, 14, 8 * sq, col('#e08534'), Math.atan2(fy, fx));
+      circle(c, x + fx * 12, y - 4 * sq + fy * 6, 7, col('#e89a4a'));
+      circle(c, x + fx * 12 - 4, y - (wind ? 8 : 12) * sq + fy * 6, 2.6, col('#8a4318'));
+      circle(c, x + fx * 12 + 4, y - (wind ? 8 : 12) * sq + fy * 6, 2.6, col('#8a4318'));
+      circle(c, x + fx * 15 - 2, y - 5 * sq + fy * 7, 1.6, wind ? '#ff2b2b' : '#201008');
+      circle(c, x + fx * 15 + 3, y - 5 * sq + fy * 7, 1.6, wind ? '#ff2b2b' : '#201008');
+    } else if (e.type === 'k') { // 弓ガエル：構えは喉がふくらむ
+      oval(c, x, y, 13, 11, col('#4fae4a'));
+      if (wind) circle(c, x + fx * 6, y + 4 + fy * 3, 5 + k * 9, col('#f4e27a'));
+      circle(c, x - 7, y - 10, 5.5, col('#4fae4a')); circle(c, x + 7, y - 10, 5.5, col('#4fae4a'));
+      circle(c, x - 7 + fx * 2, y - 11, 2.4, '#10210d'); circle(c, x + 7 + fx * 2, y - 11, 2.4, '#10210d');
+      c.strokeStyle = col('#8a5a2b'); c.lineWidth = 2.5;
+      const a = Math.atan2(fy, fx);
+      c.beginPath(); c.arc(x + fx * 11, y + fy * 11, 9, a - 1.3, a + 1.3); c.stroke();
+    } else if (e.type === 't') { // 石ガメ：構えは立ち上がる。隙はひっくり返る
+      const lift = wind ? k * 10 : 0;
+      if (open) {
+        oval(c, x, y + 2, 17, 12, col('#d8c27a'));
+        for (const [dx, dy] of [[-12, -9], [12, -9], [-12, 11], [12, 11]]) circle(c, x + dx, y + dy + Math.sin(time * 20 + dx) * 2, 4, col('#86b07a'));
+        circle(c, x + fx * 18, y + fy * 12, 6, col('#86b07a'));
+      } else {
+        circle(c, x + fx * 18, y - lift + fy * 10, 7, col('#86b07a'));
+        circle(c, x + fx * 20, y - lift - 1 + fy * 10, 1.8, wind ? '#ff2b2b' : '#122');
+        oval(c, x, y - lift, 17, 14, col('#6d7486'));
+        oval(c, x, y - 3 - lift, 13, 9.5, col('#8a93a8'));
+        c.strokeStyle = col('#4b5163'); c.lineWidth = 2;
+        c.beginPath(); c.moveTo(x - 9, y - 6 - lift); c.lineTo(x, y - lift); c.lineTo(x + 9, y - 6 - lift); c.moveTo(x, y - lift); c.lineTo(x, y + 8 - lift); c.stroke();
+      }
+    } else if (e.type === 'B') { // 大ふくろう
+      const up = wind ? k * 16 : 0, flap = Math.sin(time * (wind ? 18 : 4)) * 6;
+      poly(c, [[x - 20, y - 6 - up], [x - 58, y - 18 - up * 2 + flap], [x - 46, y + 14 + flap], [x - 18, y + 12]], col('#6b4a2f'));
+      poly(c, [[x + 20, y - 6 - up], [x + 58, y - 18 - up * 2 + flap], [x + 46, y + 14 + flap], [x + 18, y + 12]], col('#6b4a2f'));
+      oval(c, x, y - up * 0.5, 28, 33, col('#8a6440'));
+      oval(c, x, y + 9 - up * 0.5, 17, 20, col('#e7d3a8'));
+      poly(c, [[x - 25, y - 18 - up], [x - 22, y - 46 - up], [x - 6, y - 28 - up]], col('#6b4a2f'));
+      poly(c, [[x + 25, y - 18 - up], [x + 22, y - 46 - up], [x + 6, y - 28 - up]], col('#6b4a2f'));
+      for (const s of [-1, 1]) {
+        circle(c, x + s * 11, y - 16 - up, 11, col('#f5e9c8'));
+        if (open) { c.strokeStyle = '#3a2a18'; c.lineWidth = 3; c.beginPath(); c.moveTo(x + s * 11 - 5, y - 16 - up); c.lineTo(x + s * 11 + 5, y - 16 - up); c.stroke(); }
+        else { circle(c, x + s * 11 + fx * 2, y - 16 - up + fy * 2, 6, wind ? '#ff3b2b' : '#ffb000'); circle(c, x + s * 11 + fx * 3, y - 16 - up + fy * 3, 2.6, '#160d04'); }
+      }
+      poly(c, [[x - 5, y - 8 - up], [x + 5, y - 8 - up], [x, y + 2 - up]], col('#e8a020'));
+      flame(c, x, y + 20 - up * 0.5, 0.9, time, 5);
+    }
+    if (wind) { // 「！」と、一撃の瞬間を知らせる縮む輪
+      c.font = '900 20px sans-serif'; c.textAlign = 'center';
+      c.lineWidth = 4; c.strokeStyle = '#fff'; c.strokeText('！', x, y - e.r - 16); c.fillStyle = '#e02030'; c.fillText('！', x, y - e.r - 16);
+      const ring = e.r + 3 + (1 - k) * 22;
+      c.strokeStyle = e.timer <= HN.CFG.perfectBefore ? '#fff' : 'rgba(255,70,70,.8)';
+      c.lineWidth = e.timer <= HN.CFG.perfectBefore ? 4 : 2;
+      c.beginPath(); c.arc(e.x, e.y, ring, 0, TAU); c.stroke();
+    }
+    if (e.state === 'stun') for (let i = 0; i < 3; i++) star(c, e.x + Math.cos(time * 6 + i * 2.1) * 14, e.y - e.r - 6 + Math.sin(time * 6 + i * 2.1) * 4, 4, '#ffe14d');
+    if (e.burn > 0) flame(c, e.x, e.y + 2, 0.7, time, e.r);
+    if (e.oiled > 0) { circle(c, e.x - 8, e.y + 6, 3, '#2a1f35'); circle(c, e.x + 9, e.y + 2, 2.5, '#2a1f35'); }
+    if (e.hp < e.maxHp && e.type !== 'B') {
+      c.fillStyle = '#000a'; c.fillRect(e.x - 14, e.y + e.r + 3, 28, 4);
+      c.fillStyle = '#ff6b5e'; c.fillRect(e.x - 14, e.y + e.r + 3, 28 * Math.max(0, e.hp / e.maxHp), 4);
+    }
+  }
+
+  function thing(c, o, time, state) {
+    const x = o.x * T + 16, y = o.y * T + 16;
+    if (o.c === 'E') {
+      const open = state.open;
+      c.fillStyle = '#3a2f4f'; c.fillRect(x - 15, y - 15, 30, 30);
+      if (open) { for (let i = 0; i < 4; i++) { c.fillStyle = ['#c9a86a', '#a98a52', '#8a6e3e', '#6b542c'][i]; c.fillRect(x - 13 + i * 2, y - 11 + i * 7, 26 - i * 4, 6); } if (Math.sin(time * 5) > 0) { c.strokeStyle = '#ffe66d'; c.lineWidth = 3; c.strokeRect(x - 16, y - 16, 32, 32); } }
+      else { c.strokeStyle = '#b9b2d0'; c.lineWidth = 3; for (let i = -9; i <= 9; i += 6) { c.beginPath(); c.moveTo(x + i, y - 13); c.lineTo(x + i, y + 13); c.stroke(); } }
+    } else if (o.c === 'C' && !o.gone) {
+      const sh = o.opening > 0 ? Math.sin(time * 60) * 2.5 : 0;
+      shadow(c, x, y, 12);
+      c.fillStyle = '#8c4a1f'; c.fillRect(x - 12 + sh, y - 3, 24, 13);
+      c.beginPath(); c.arc(x + sh, y - 3, 12, Math.PI, 0); c.fillStyle = '#a85f2a'; c.fill();
+      c.fillStyle = '#ffd34d'; c.fillRect(x - 12 + sh, y - 4, 24, 3); c.fillRect(x - 3 + sh, y - 5, 6, 8);
+      if (o.opening > 0) star(c, x, y - 22, 6 + (1.2 - o.opening) * 7, 'rgba(255,240,150,.8)');
+    } else if (o.c === 'c' && !o.gone) {
+      const w = Math.abs(Math.cos(time * 3 + o.x)) * 7 + 1.5;
+      oval(c, x, y + Math.sin(time * 4 + o.x) * 2, w, 8.5, '#ffd34d');
+      oval(c, x, y + Math.sin(time * 4 + o.x) * 2, w * 0.35, 4, '#b8860b');
+    } else if (o.c === 'P') {
+      c.fillStyle = '#6b4a2f'; c.fillRect(x - 3, y - 16, 6, 24);
+      c.strokeStyle = state.hook ? '#ffe66d' : '#c9c4dc'; c.lineWidth = 3; c.beginPath(); c.arc(x, y - 17, 6, 0, TAU); c.stroke();
+    } else if (o.c === 'K' && !o.gone) {
+      const by = y + Math.sin(time * 3) * 4;
+      circle(c, x, by, 18 + Math.sin(time * 5) * 3, 'rgba(255,230,110,.28)');
+      c.strokeStyle = '#e9e6f5'; c.lineWidth = 3.5; c.lineCap = 'round';
+      c.beginPath(); c.moveTo(x - 9, by + 11); c.lineTo(x + 3, by - 2); c.arc(x + 7, by - 5, 6, 2.5, 5.9); c.stroke();
+    } else if (o.c === 'Z' && !o.gone) {
+      circle(c, x, y, 17 + Math.sin(time * 6) * 4, 'rgba(255,200,60,.35)');
+      flame(c, x, y + 8, 1.1, time, 1); star(c, x, y - 3, 7, '#fff');
+    } else if (o.c === 'R') {
+      shadow(c, x, y, 20);
+      c.fillStyle = '#8a8598'; c.fillRect(x - 17, y + 2, 34, 10); c.fillRect(x - 9, y + 10, 18, 7);
+      flame(c, x, y + 3, 1.6, time, 3);
+    }
+  }
+
+  root.HN_RENDER = { T, tile, flame, star, cat, enemy, thing, circle, oval, poly };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+<script>
+// ゲーム本体：状態・操作・敵・画面。ルールは logic.js。
+(function (root) {
+  'use strict';
+  const HN = root.HN, FLOORS = root.HN_FLOORS, R = root.HN_RENDER, A = root.HN_AUDIO;
+  const T = R.T, CFG = HN.CFG;
+  const SAVE_KEY = 'hinusumi.v1';
+  const $ = (id) => document.getElementById(id);
+  const canvas = $('cv'), ctx = canvas.getContext('2d');
+
+  // ---- 保存 ----
+  const save = { hook: false, best: 0, bestProgress: 0, trails: {}, sinceJackpot: 0, muted: false, wins: 0 };
+  try { Object.assign(save, JSON.parse(localStorage.getItem(SAVE_KEY) || '{}')); } catch (e) { /* 壊れていれば初期値 */ }
+  const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) { /* 保存できなくても遊べる */ } };
+  A.mute(save.muted);
+  // 遊んだ記録（この端末の中だけ。自動では送らない）
+  const log = save.log = Object.assign(HN.newLog(), save.log);
+  const bump = (map, key, n = 1) => { map[key] = (map[key] || 0) + n; };
+
+  const SPEC = {
+    i: { hp: 3, r: 11, speed: 108, reach: 74, wind: 0.55, strike: 0.17, recover: 0.65, coin: 10, name: 'イタチ' },
+    k: { hp: 3, r: 12, speed: 62, reach: 230, wind: 0.72, strike: 0.08, recover: 0.85, coin: 14, name: '弓ガエル' },
+    t: { hp: 7, r: 17, speed: 46, reach: 48, wind: 0.85, strike: 0.12, recover: 1.4, coin: 30, name: '石ガメ' },
+    B: { hp: 90, r: 30, speed: 70, reach: 400, wind: 0.8, strike: 0.4, recover: 1.7, coin: 600, name: '大ふくろう' },
+  };
+
+  let S = null;          // いまの遠征
+  let screen = 'title';  // title / play / pick / pause / dead / win
+  let checkpoint = null; // 社に着いた時点の控え
+  let time = 0, shake = 0, freeze = 0;
+
+  // ---- 遠征と階 ----
+  function newRun(from) {
+    const purse = HN.newPurse();
+    S = { floor: 0, purse, relics: [], hp: 5, maxHp: 5, energy: 60 };
+    if (from) {
+      S.floor = from.floor; S.relics = from.relics.slice(); S.energy = from.energy;
+      purse.banked = from.banked;
+    }
+    log.runs++;
+    loadFloor(S.floor);
+    screen = 'play';
+    showOverlay(null);
+  }
+
+  function loadFloor(i) {
+    const def = FLOORS[i];
+    const g = HN.parseMap(def.map);
+    const start = g.things.find((t) => t.c === 'S');
+    const exit = g.things.find((t) => t.c === 'E');
+    Object.assign(S, {
+      floor: i, def, g, t: 0, kills: 0, enemies: [], shots: [], parts: [], texts: [],
+      exit, zone: 0, zoneHurt: 0, warned: 0, trail: [], trailAcc: 0, gap: null,
+      power: 0, deadTimer: 0, won: 0,
+      center: exit ? [exit.x, exit.y] : [g.w >> 1, g.h >> 1],
+    });
+    S.field = exit ? HN.distanceField(g, exit.x, exit.y) : null;
+    S.startDist = S.field ? Math.max(1, S.field[start.y * g.w + start.x]) : 1;
+    S.p = {
+      x: start.x * T + 16, y: start.y * T + 16, r: 10, face: [0, -1], moving: false,
+      cool: 0, dashCool: 0, dash: 0, dashDir: [0, 0], inv: 1, heal: 0, burnTick: 0, slashes: 0, swing: 0, lastSlash: -9,
+      hookFly: null, hookCool: 0, oiled: 0,
+    };
+    for (const th of g.things) if (SPEC[th.c]) spawn(th.c, th.x * T + 16, th.y * T + 16);
+    g.things = g.things.filter((th) => !SPEC[th.c] && th.c !== 'S' && !(th.c === 'K' && save.hook));
+    S.foeField = null; S.foeTimer = 0;
+    if (def.rest) checkpoint = { floor: i, relics: S.relics.slice(), banked: S.purse.banked, energy: S.energy };
+    A.mode(def.boss ? 'boss' : def.rest ? 'rest' : 'battle');
+    banner(def.name, def.tip);
+    cam.snap = true;
+  }
+
+  function spawn(type, x, y) {
+    const s = SPEC[type];
+    const e = { type, x, y, r: s.r, hp: s.hp, maxHp: s.hp, state: 'idle', timer: 0, windFull: s.wind, dir: [0, 1], flash: 0, burn: 0, oiled: 0, tick: 0, kx: 0, ky: 0, awake: false, strikeT: 0, pattern: 0, hitSet: null };
+    S.enemies.push(e);
+    return e;
+  }
+
+  const quotaLeft = () => Math.max(0, (S.def.quota || 0) - S.kills);
+
+  // ---- 表示の部品 ----
+  function floatText(x, y, text, color, size) { S.texts.push({ x, y, text, color: color || '#fff', size: size || 13, life: 0.9 }); }
+  function burst(x, y, color, n, spd) {
+    for (let i = 0; i < n; i++) {
+      const a = Math.random() * Math.PI * 2, v = (spd || 120) * (0.4 + Math.random() * 0.8);
+      S.parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v, life: 0.3 + Math.random() * 0.3, color, size: 2 + Math.random() * 3 });
+    }
+  }
+  let bannerTimer = 0;
+  function banner(title, sub) {
+    $('banner').innerHTML = `<b>${title}</b><span>${sub || ''}</span>`;
+    $('banner').classList.add('on');
+    bannerTimer = 3.2;
+  }
+
+  // ---- 傷つける・傷つく ----
+  function hurtEnemy(e, dmg, method, from) {
+    if (e.hp <= 0) return false;
+    e.awake = true;
+    const armored = e.type === 't' && e.state !== 'recover' && e.state !== 'stun' && method === 'slash';
+    if (armored) { A.play('clang'); floatText(e.x, e.y - 22, '甲羅！火か、ぴったりで', '#cfd6e8'); return false; }
+    if (e.type === 'B') dmg = HN.bossDamage(dmg);
+    e.hp -= dmg; e.flash = 0.09;
+    // 構え中と一撃中は吹き飛ばない（連打で封じられない）。よけるか、ぴったりで返す。
+    const firm = (e.state === 'wind' || e.state === 'strike') && method === 'slash';
+    if (from && e.type !== 'B' && !firm) {
+      const d = Math.hypot(e.x - from.x, e.y - from.y) || 1;
+      const power = e.type === 't' ? 90 : 220;
+      e.kx = ((e.x - from.x) / d) * power; e.ky = ((e.y - from.y) / d) * power;
+    }
+    const before = S.purse.combo;
+    const combo = HN.registerHit(S.purse, method);
+    A.play('hit', 1 + (combo - 1) * 0.12);
+    burst(e.x, e.y, '#fff2b0', 6);
+    if (combo > before) floatText(e.x, e.y - 30, `×${combo}`, '#ffe14d', 15 + combo * 2);
+    if (method === 'slash' || method === 'perfect') {
+      S.energy = Math.min(CFG.energyMax, S.energy + HN.energyGain(method === 'perfect' ? CFG.energyPerfect : CFG.energyHit, S.hp));
+    }
+    if (e.hp <= 0) killEnemy(e, method);
+    return true;
+  }
+
+  function killEnemy(e, method) {
+    const s = SPEC[e.type];
+    bump(log.kills, method);
+    if (e.type !== 'B') S.kills++;
+    const bonus = HN.killBonus(method);
+    const gain = HN.earn(S.purse, s.coin, HN.coinMultiplier(S.relics) * bonus.coin);
+    if (bonus.energy) { S.energy = Math.min(CFG.energyMax, S.energy + HN.energyGain(bonus.energy, S.hp)); floatText(e.x, e.y + 28, '地形で仕留めた 小判2倍', '#ffb86b', 13); }
+    floatText(e.x, e.y - 8, `+${gain}`, '#ffd34d', 16);
+    A.play('die'); A.play('coin', 1 + S.purse.combo * 0.06);
+    burst(e.x, e.y, '#ffd34d', 14, 170);
+    freeze = Math.max(freeze, 0.05);
+    if (method === 'friendly') floatText(e.x, e.y + 14, '同士討ち！', '#9ef0ff', 14);
+    if (method === 'perfect' && S.relics.includes('hammer')) { S.purse.pot = Math.round(S.purse.pot * 1.25); floatText(e.x, e.y - 44, '小槌！', '#ffd34d'); }
+    if (e.type === 'B') { S.won = 2.2; S.shots = []; for (const o of S.enemies) if (o !== e) o.hp = 0; shake = 14; A.play('jackpot'); banner('はじまりの火を、ぬすんだ！', ''); }
+    if (quotaLeft() === 0 && S.def.quota && !S.opened) { A.play('open'); floatText(S.p.x, S.p.y - 40, '階段がひらいた', '#ffe66d', 16); }
+    S.opened = quotaLeft() === 0;
+  }
+
+  function hurtPlayer(dmg, fromX, fromY, cause) {
+    const p = S.p;
+    if (p.inv > 0 || p.dash > 0 || S.power > 0 || S.hp <= 0 || S.won > 0) return false;
+    bump(log.hurts, cause); S.lastHurt = cause;
+    if (S.purse.pot > 0) log.spills++;
+    S.hp -= dmg; p.inv = 1.0; p.heal = 0; shake = 9; freeze = 0.08;
+    A.play('hurt');
+    burst(p.x, p.y, '#ff5a5a', 14);
+    if (S.purse.pot > 0) {
+      const lost = HN.spill(S.purse);
+      A.play('spill');
+      floatText(p.x, p.y - 30, `懐の ${lost} がこぼれた！`, '#ff8a7a', 17);
+      for (let i = 0; i < 20; i++) S.parts.push({ x: p.x, y: p.y, vx: (Math.random() - 0.5) * 260, vy: -Math.random() * 220, life: 0.8, color: '#ffd34d', size: 4, g: 500 });
+    } else HN.spill(S.purse);
+    if (fromX !== undefined) {
+      const d = Math.hypot(p.x - fromX, p.y - fromY) || 1;
+      moveBody(p, ((p.x - fromX) / d) * 14, ((p.y - fromY) / d) * 14);
+    }
+    if (S.hp <= 0) { S.hp = 0; S.deadTimer = 0.55; burst(p.x, p.y, '#222', 30, 220); A.mode('rest'); }
+    else if (HN.hasBlessing(S.hp) && S.hp + dmg > 2) floatText(p.x, p.y - 48, '火守りの加護：火種が2倍', '#9ef0ff', 14);
+    return true;
+  }
+
+  // ---- 移動と当たり ----
+  function blocked(x, y, r) {
+    const g = S.g;
+    for (let j = Math.floor((y - r) / T); j <= Math.floor((y + r) / T); j++) {
+      for (let i = Math.floor((x - r) / T); i <= Math.floor((x + r) / T); i++) {
+        if (!HN.walkable(HN.tileAt(g, i, j))) return true;
+      }
+    }
+    return false;
+  }
+  function moveBody(b, dx, dy) {
+    const r = Math.min(b.r, 13) - 1;
+    const n = Math.max(1, Math.ceil(Math.max(Math.abs(dx), Math.abs(dy)) / 8));
+    for (let k = 0; k < n; k++) {
+      if (!blocked(b.x + dx / n, b.y, r)) b.x += dx / n;
+      if (!blocked(b.x, b.y + dy / n, r)) b.y += dy / n;
+    }
+  }
+  const tileOf = (b) => [Math.floor(b.x / T), Math.floor(b.y / T)];
+  const onTile = (b) => HN.tileAt(S.g, ...tileOf(b));
+  const burning = (b) => S.g.fire.has(Math.floor(b.y / T) * S.g.w + Math.floor(b.x / T));
+  const dist = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
+
+  const lineClear = (a, b) => HN.lineClear(S.g, a.x / T, a.y / T, b.x / T, b.y / T);
+
+  // ---- 火 ----
+  function light(x, y) { if (HN.ignite(S.g, x, y) === 'blast') explode(x, y); }
+
+  function explode(tx, ty) {
+    const big = S.relics.includes('bigblast');
+    const rad = big ? 2.4 : 1.6;
+    const x = tx * T + 16, y = ty * T + 16;
+    A.play('blast'); shake = Math.max(shake, 8);
+    burst(x, y, '#ff8a2b', 22, 260); burst(x, y, '#ffe66d', 10, 160);
+    S.parts.push({ x, y, vx: 0, vy: 0, life: 0.22, color: 'ring', size: rad * T });
+    if (HN.breakWalls(S.g, tx, ty, rad)) { floatText(x, y - 20, '抜け道！', '#ffe66d', 17); A.play('open'); S.foeTimer = 0; if (S.exit) S.field = HN.distanceField(S.g, S.exit.x, S.exit.y); }
+    for (const e of S.enemies) {
+      if (e.hp > 0 && Math.hypot(e.x - x, e.y - y) < rad * T + e.r) {
+        hurtEnemy(e, 4 * (big ? 2 : 1) * HN.fireMultiplier(S.relics, e.oiled > 0) / (e.type === 'B' ? 2 : 1), 'blast', { x, y });
+        e.burn = 2;
+      }
+    }
+    const safe = S.relics.includes('furcoat') || (S.relics.includes('oilboots') && S.relics.includes('firetail'));
+    if (!safe && Math.hypot(S.p.x - x, S.p.y - y) < rad * T) hurtPlayer(1, x, y, '爆発');
+  }
+
+  // ---- 猫の行動 ----
+  const input = { x: 0, y: 0, keys: new Set() };
+
+  function aimAssist(maxDist, minDot) {
+    const p = S.p;
+    let best = null, bd = maxDist;
+    for (const e of S.enemies) {
+      if (e.hp <= 0) continue;
+      const d = dist(p, e);
+      if (d > bd || !lineClear(p, e)) continue;
+      const dot = ((e.x - p.x) * p.face[0] + (e.y - p.y) * p.face[1]) / (d || 1);
+      if (dot >= minDot) { best = e; bd = d; }
+    }
+    return best;
+  }
+
+  function doSlash() {
+    const p = S.p;
+    if (p.cool > 0 || p.heal > 0 || p.hookFly) return;
+    const calm = HN.canPerfect(S.t - p.lastSlash);
+    p.lastSlash = S.t;
+    p.cool = 0.34; p.swing = 0.14; p.slashes++;
+    const near = aimAssist(72, -0.2);
+    if (near) { const d = dist(p, near) || 1; p.face = [(near.x - p.x) / d, (near.y - p.y) / d]; }
+    const long = S.relics.includes('longclaw');
+    const reach = long ? 62 : 44;
+    const widen = S.relics.includes('bell') ? 1.5 : 1;
+    A.play('slash');
+    const hits = (e) => {
+      const d = dist(p, e);
+      if (d > reach + e.r) return false;
+      return long || d < e.r + 14 || ((e.x - p.x) * p.face[0] + (e.y - p.y) * p.face[1]) / d > 0.1;
+    };
+    for (const e of S.enemies) {
+      if (e.hp <= 0) continue;
+      const until = e.state === 'wind' ? e.timer : e.state === 'strike' ? -e.strikeT : 99;
+      const inParry = calm && dist(p, e) < reach + e.r + 26 && HN.isPerfect(until, widen);
+      if (inParry) {
+        perfect(e.x, e.y);
+        e.state = 'stun'; e.timer = e.type === 'B' ? 1.8 : 1.4;
+        hurtEnemy(e, 3, 'perfect', p);
+        if (S.relics.includes('bell')) {
+          S.parts.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: 0.25, color: 'ring', size: 90 });
+          for (const o of S.enemies) if (o !== e && o.hp > 0 && dist(o, p) < 90) hurtEnemy(o, 1, 'perfect', p);
+        }
+      } else if (hits(e)) {
+        hurtEnemy(e, 1, S.power > 0 ? 'power' : 'slash', p);
+        if (S.relics.includes('oilclaw')) oilAt(...tileOf(e));
+      }
+    }
+    for (const s of S.shots) {
+      if (s.mine || s.dead) continue;
+      const d = Math.hypot(s.x - p.x, s.y - p.y);
+      if (d > reach + 8) continue;
+      const tth = (d - p.r - 5) / (Math.hypot(s.vx, s.vy) || 1);
+      const good = calm && HN.isPerfect(tth, widen);
+      if (good) perfect(s.x, s.y);
+      s.mine = true; s.owner = null; s.dmg = good ? 6 : 2; s.vx *= -1.5; s.vy *= -1.5; s.life = 1.2; s.method = good ? 'perfect' : 'friendly';
+    }
+    if (S.relics.includes('emberclaw') && p.slashes % 3 === 0) shootFire(p.face, true);
+  }
+
+  function perfect(x, y) {
+    log.perfect++;
+    A.play('perfect'); freeze = 0.11; shake = 6;
+    floatText(x, y - 34, 'ぴったり！', '#fff', 20);
+    S.parts.push({ x, y, vx: 0, vy: 0, life: 0.2, color: 'ring', size: 46 });
+  }
+
+  function doDash() {
+    const p = S.p;
+    if (p.dashCool > 0 || p.hookFly) return;
+    const m = Math.hypot(input.x, input.y);
+    p.dashDir = m > 0.2 ? [input.x / m, input.y / m] : p.face.slice();
+    p.dash = 0.17; p.heal = 0; p.dashCool = S.relics.includes('breeze') ? 0.4 : 0.7;
+    A.play('dash');
+  }
+
+  function shootFire(dir, small) {
+    const p = S.p;
+    S.shots.push({ x: p.x, y: p.y, vx: dir[0] * 370, vy: dir[1] * 370, mine: true, fire: true, small, dmg: small ? 1 : 3, life: small ? 0.3 : 0.62, method: 'fire', owner: null });
+    A.play('fire');
+  }
+
+  function doFire() {
+    const p = S.p;
+    if (p.heal > 0 || p.hookFly) return;
+    if (S.energy < CFG.fireCost) { floatText(p.x, p.y - 30, '火種が足りない', '#ffb38a'); return; }
+    S.energy -= CFG.fireCost;
+    const e = aimAssist(250, 0.55);
+    let dir = p.face;
+    if (e) { const d = dist(p, e) || 1; dir = [(e.x - p.x) / d, (e.y - p.y) / d]; p.face = dir; }
+    shootFire(dir, false);
+  }
+
+  function doHeal() {
+    const p = S.p;
+    if (p.heal > 0 || p.dash > 0 || p.hookFly) return;
+    if (S.hp >= S.maxHp) { floatText(p.x, p.y - 30, '元気いっぱい', '#bfffc0'); return; }
+    if (S.energy < CFG.healCost) { floatText(p.x, p.y - 30, '火種が足りない', '#ffb38a'); return; }
+    p.heal = S.relics.includes('purr') ? 0.12 : 0.8;
+  }
+
+  function doBank() {
+    if (S.purse.pot <= 0) return;
+    const v = HN.bank(S.purse);
+    A.play('bank');
+    floatText(S.p.x, S.p.y - 36, `${v} を納めた`, '#ffe66d', 18);
+  }
+
+  function doHook() {
+    const p = S.p;
+    if (!save.hook || p.hookCool > 0 || p.hookFly || p.heal > 0) return;
+    const posts = S.g.things.filter((t) => t.c === 'P').map((t) => ({ x: t.x * T + 16, y: t.y * T + 16 }))
+      .filter((t) => dist(p, t) > 40 && dist(p, t) < CFG.hookRange * T && lineClear(p, t));
+    const ahead = (t) => ((t.x - p.x) * p.face[0] + (t.y - p.y) * p.face[1]) / (dist(p, t) || 1);
+    const front = posts.filter((t) => ahead(t) > 0.6).sort((a, b) => dist(p, a) - dist(p, b))[0];
+    const foe = aimAssist(6.5 * T, 0.75);
+    let target = front;
+    if (!target && foe && foe.type !== 'B') { // 敵をたぐり寄せる
+      const d = dist(p, foe) || 1;
+      const goal = Math.max(0, d - 40);
+      moveBody(foe, ((p.x - foe.x) / d) * goal, ((p.y - foe.y) / d) * goal);
+      foe.state = 'stun'; foe.timer = 0.8; foe.awake = true;
+      S.parts.push({ x: p.x, y: p.y, x2: foe.x, y2: foe.y, life: 0.15, color: 'rope' });
+      p.hookCool = 1.2; A.play('hook');
+      return;
+    }
+    if (!target) target = posts.sort((a, b) => ahead(b) - ahead(a))[0];
+    if (!target) { floatText(p.x, p.y - 30, '引っかける所がない', '#ddd'); return; }
+    p.hookFly = { fx: p.x, fy: p.y, tx: target.x, ty: target.y, k: 0 };
+    p.hookCool = 0.5; A.play('hook');
+  }
+
+  const ACTIONS = { slash: doSlash, dash: doDash, fire: doFire, heal: doHeal, bank: doBank, hook: doHook };
+  function act(name) { if (screen === 'play' && S.hp > 0 && S.won <= 0) { log.actions[name]++; ACTIONS[name](); } }
+
+  function oilAt(x, y) { if (HN.tileAt(S.g, x, y) === '.') S.g.tiles[y][x] = 'o'; }
+
+  // ---- 更新 ----
+  function updatePlayer(dt) {
+    const p = S.p;
+    p.cool -= dt; p.dashCool -= dt; p.inv -= dt; p.swing -= dt; p.hookCool -= dt; p.burnTick -= dt; p.oiled -= dt;
+    let mx = input.x, my = input.y;
+    const m = Math.hypot(mx, my);
+    if (m > 1) { mx /= m; my /= m; }
+    p.moving = m > 0.2;
+    if (p.hookFly) {
+      const h = p.hookFly;
+      h.k += dt / 0.22;
+      const k = Math.min(1, h.k);
+      p.x = h.fx + (h.tx - h.fx) * k; p.y = h.fy + (h.ty - h.fy) * k;
+      p.inv = Math.max(p.inv, 0.1);
+      if (k >= 1) p.hookFly = null;
+      return;
+    }
+    if (p.heal > 0) {
+      p.heal -= dt; p.moving = false;
+      if (p.heal <= 0) {
+        S.energy -= CFG.healCost; S.hp = Math.min(S.maxHp, S.hp + 1);
+        A.play('heal'); floatText(p.x, p.y - 30, '+1', '#9dff9a', 18); burst(p.x, p.y, '#9dff9a', 12, 80);
+      }
+    } else if (p.dash > 0) {
+      p.dash -= dt;
+      const [tx, ty] = tileOf(p);
+      if (S.relics.includes('oilboots')) oilAt(tx, ty);
+      if (S.relics.includes('firetail')) {
+        const t = HN.tileAt(S.g, tx, ty);
+        if (t === 'g' || t === 'o') light(tx, ty);
+        else if (t === '.') S.g.fire.set(ty * S.g.w + tx, { x: tx, y: ty, age: 0, life: 0.9, mine: true });
+      }
+      moveBody(p, p.dashDir[0] * 540 * dt, p.dashDir[1] * 540 * dt);
+      S.parts.push({ x: p.x, y: p.y, vx: 0, vy: 0, life: 0.15, color: 'rgba(20,16,30,.5)', size: 9 });
+    } else {
+      const spd = 150 * (S.relics.includes('breeze') ? 1.18 : 1) * (S.power > 0 ? 1.35 : 1) * (p.swing > 0 ? 0.55 : 1);
+      if (p.moving) { const l = Math.hypot(mx, my); p.face = [mx / l, my / l]; }
+      const w = HN.WIND[onTile(p)];
+      moveBody(p, (mx * spd + (w ? w[0] * 45 : 0)) * dt, (my * spd + (w ? w[1] * 45 : 0)) * dt);
+    }
+    const t = onTile(p);
+    if (t === 'w') p.burnTick = Math.max(p.burnTick, 0.2);
+    if (t === 'o') p.oiled = 2;
+    if (t === '^' && p.dash <= 0) hurtPlayer(1, p.x, p.y + 1, '棘');
+    if (burning(p) && p.dash <= 0 && !S.relics.includes('furcoat')) {
+      const f = S.g.fire.get(Math.floor(p.y / T) * S.g.w + Math.floor(p.x / T));
+      if (!f.mine && f.age > 0.25) hurtPlayer(1, undefined, undefined, '火');
+    }
+    updateThings(dt);
+  }
+
+  function updateThings(dt) {
+    const p = S.p;
+    for (const o of S.g.things) {
+      if (o.gone) continue;
+      const ox = o.x * T + 16, oy = o.y * T + 16;
+      const near = Math.hypot(p.x - ox, p.y - oy) < 22;
+      if (o.opening > 0) {
+        o.opening -= dt;
+        if (o.opening <= 0) { o.gone = true; openChest(ox, oy); }
+      } else if (o.c === 'C' && near) { o.opening = 1.2; A.play('chest'); }
+      else if (o.c === 'c' && near) {
+        o.gone = true;
+        const gain = HN.earn(S.purse, 8, HN.coinMultiplier(S.relics));
+        floatText(ox, oy - 10, `+${gain}`, '#ffd34d'); A.play('coin', 1 + Math.min(1, S.purse.heat * 0.05));
+      } else if (o.c === 'K' && near) {
+        o.gone = true; save.hook = true; persist(); A.play('jackpot');
+        banner('鉤縄を手に入れた！', '「縄」で杭へ飛ぶ・敵をたぐる。この先の遠征でもずっと持てる。');
+      } else if (o.c === 'Z' && near) { o.gone = true; startPower(); }
+      else if (o.c === 'R' && near && !o.used) {
+        o.used = true; S.hp = S.maxHp; A.play('heal'); floatText(ox, oy - 30, '体力が全回復', '#9dff9a', 17);
+      } else if (o.c === 'E' && near && quotaLeft() === 0) { clearFloor(); return; }
+    }
+  }
+
+  function startPower() {
+    S.power = CFG.powerTime; A.mode('power'); A.play('jackpot');
+    banner('百年の火！', '10秒間は無敵。追う側にまわれ。');
+  }
+
+  function openChest(x, y) {
+    const kind = HN.rollChest(save, Math.random);
+    persist();
+    burst(x, y, '#ffe66d', 18, 180);
+    if (kind === 'jackpot') {
+      A.play('jackpot'); shake = 8;
+      const gain = HN.earn(S.purse, 120, HN.coinMultiplier(S.relics));
+      floatText(x, y - 20, `大当たり！ +${gain}`, '#ffe66d', 22);
+      if (Math.random() < 0.5) startPower();
+      else offerPick('大当たりの宝', () => { screen = 'play'; showOverlay(null); });
+      return;
+    }
+    A.play('pick');
+    floatText(x, y - 40, `大当たりまで あと${CFG.chestPity - save.sinceJackpot}個以内`, '#cfc6f0', 11);
+    const roll = Math.random();
+    if ((HN.hasBlessing(S.hp) || roll < 0.2) && S.hp < S.maxHp) { S.hp++; floatText(x, y - 20, '体力 +1', '#9dff9a', 16); }
+    else if (roll < 0.55 && S.energy < CFG.energyMax) { S.energy = Math.min(CFG.energyMax, S.energy + 40); floatText(x, y - 20, '火種 +40', '#ffb38a', 16); }
+    else { const gain = HN.earn(S.purse, 30, HN.coinMultiplier(S.relics)); floatText(x, y - 20, `+${gain}`, '#ffd34d', 17); }
+  }
+
+  function updateEnemies(dt) {
+    const p = S.p;
+    S.foeTimer -= dt;
+    if (S.foeTimer <= 0) { S.foeTimer = 0.25; S.foeField = HN.distanceField(S.g, ...tileOf(p)); }
+    for (const e of S.enemies) {
+      if (e.hp <= 0) continue;
+      const s = SPEC[e.type];
+      e.flash -= dt; e.oiled -= dt; e.burn -= dt; e.tick -= dt;
+      const tl = onTile(e);
+      if (tl === 'o') e.oiled = 3;
+      if (tl === 'w') e.burn = 0;
+      if (burning(e)) e.burn = Math.max(e.burn, 1.2);
+      if (e.burn > 0 && e.tick <= 0) {
+        e.tick = 0.5;
+        hurtEnemy(e, HN.fireMultiplier(S.relics, e.oiled > 0) * (e.type === 'B' ? 0.34 : 1), 'fire');
+        if (e.hp <= 0) continue;
+      }
+      if (e.kx || e.ky) {
+        moveBody(e, e.kx * dt, e.ky * dt);
+        e.kx *= Math.pow(0.001, dt); e.ky *= Math.pow(0.001, dt);
+        if (Math.abs(e.kx) + Math.abs(e.ky) < 8) e.kx = e.ky = 0;
+      }
+      const d = dist(e, p) || 1;
+      if (S.power > 0 && d < e.r + 16) { if (e.tick <= 0.25) { e.tick = 0.5; hurtEnemy(e, e.type === 'B' ? 3 : 99, 'power', p); } continue; }
+      if (!e.awake) { if (d < 7.5 * T && lineClear(e, p)) e.awake = true; else continue; }
+      if (e.state === 'stun') { e.timer -= dt; if (e.timer <= 0) e.state = 'chase'; continue; }
+      if (S.power > 0 && e.type !== 'B') {
+        e.state = 'chase'; e.dir = [(e.x - p.x) / d, (e.y - p.y) / d];
+        moveBody(e, e.dir[0] * s.speed * 0.9 * dt, e.dir[1] * s.speed * 0.9 * dt);
+        continue;
+      }
+      if (e.type === 'B') { updateBoss(e, dt, d); continue; }
+      switch (e.state) {
+        case 'idle': e.state = 'chase'; e.timer = 0.3; break;
+        case 'chase': {
+          e.timer -= dt;
+          e.dir = [(p.x - e.x) / d, (p.y - e.y) / d];
+          const see = lineClear(e, p);
+          if (d < s.reach && see && e.timer <= 0) { e.state = 'wind'; e.timer = e.windFull = s.wind; A.play('tele_' + e.type); break; }
+          let [vx, vy] = e.dir;
+          if (e.type === 'k' && see) { // 距離を保つ
+            if (d < 130) { vx = -vx; vy = -vy; } else if (d < 210) { vx = 0; vy = 0; }
+          } else if (!see || d > 48) [vx, vy] = pathDir(e);
+          moveBody(e, vx * s.speed * dt, vy * s.speed * dt);
+          break;
+        }
+        case 'wind':
+          e.timer -= dt;
+          if (e.timer > 0.2) e.dir = [(p.x - e.x) / d, (p.y - e.y) / d]; // 直前は向きを固定＝よけられる
+          if (e.timer <= 0) { e.state = 'strike'; e.strikeT = 0; e.timer = s.strike; e.hitSet = new Set(); strikeStart(e); }
+          break;
+        case 'strike':
+          e.timer -= dt; e.strikeT += dt;
+          if (e.type === 'i') {
+            moveBody(e, e.dir[0] * 430 * dt, e.dir[1] * 430 * dt);
+            if (e.strikeT > 0.06 && dist(e, p) < e.r + p.r + 2) hurtPlayer(1, e.x, e.y, SPEC[e.type].name);
+            for (const o of S.enemies) if (o !== e && o.hp > 0 && !e.hitSet.has(o) && dist(o, e) < o.r + e.r) { e.hitSet.add(o); hurtEnemy(o, 1, 'friendly', e); }
+          }
+          if (e.type === 't' && e.strikeT > 0.07 && !e.hitSet.has('slam')) {
+            e.hitSet.add('slam');
+            if (dist(e, p) < 58) hurtPlayer(2, e.x, e.y, SPEC[e.type].name);
+            for (const o of S.enemies) if (o !== e && o.hp > 0 && dist(o, e) < 58 + o.r) hurtEnemy(o, 4, 'friendly', e);
+          }
+          if (e.timer <= 0) { e.state = 'recover'; e.timer = s.recover; }
+          break;
+        case 'recover': e.timer -= dt; if (e.timer <= 0) { e.state = 'chase'; e.timer = 0.25; } break;
+      }
+    }
+    // 敵どうしは重ならない
+    const live = S.enemies.filter((e) => e.hp > 0);
+    for (let i = 0; i < live.length; i++) for (let j = i + 1; j < live.length; j++) {
+      const a = live[i], b = live[j], d = dist(a, b);
+      if (d > 0 && d < a.r + b.r) {
+        const push = ((a.r + b.r - d) / d) * 0.5;
+        if (a.type !== 'B') moveBody(a, (a.x - b.x) * push, (a.y - b.y) * push);
+        if (b.type !== 'B') moveBody(b, (b.x - a.x) * push, (b.y - a.y) * push);
+      }
+    }
+    S.enemies = S.enemies.filter((e) => e.hp > 0);
+  }
+
+  function pathDir(e) {
+    const g = S.g, f = S.foeField;
+    const [tx, ty] = tileOf(e);
+    let best = null, bv = f ? f[ty * g.w + tx] : Infinity;
+    for (const [dx, dy] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) {
+      const v = f && f[(ty + dy) * g.w + tx + dx];
+      if (v < bv) { bv = v; best = [tx + dx, ty + dy]; }
+    }
+    if (!best) return e.dir;
+    const gx = best[0] * T + 16 - e.x, gy = best[1] * T + 16 - e.y, l = Math.hypot(gx, gy) || 1;
+    return [gx / l, gy / l];
+  }
+
+  function arrow(x, y, dx, dy, speed, owner) {
+    S.shots.push({ x, y, vx: dx * speed, vy: dy * speed, mine: false, dmg: 2, life: 2.2, method: 'friendly', owner });
+  }
+
+  function strikeStart(e) {
+    if (e.type === 'k') arrow(e.x + e.dir[0] * 14, e.y + e.dir[1] * 14, e.dir[0], e.dir[1], 250, e);
+    if (e.type === 't') { shake = 6; A.play('blast'); S.parts.push({ x: e.x, y: e.y, vx: 0, vy: 0, life: 0.25, color: 'ring', size: 58 }); }
+  }
+
+  // 大ふくろう：急降下 → 羽根の扇 → 突風、の順にくり返す
+  function updateBoss(e, dt, d) {
+    const p = S.p;
+    const rage = e.hp < e.maxHp / 2;
+    if (e.state === 'idle') { e.state = 'chase'; e.timer = 1.2; }
+    else if (e.state === 'chase') {
+      e.timer -= dt;
+      e.dir = [(p.x - e.x) / d, (p.y - e.y) / d];
+      if (d > 90) moveBody(e, e.dir[0] * 70 * dt, e.dir[1] * 70 * dt);
+      if (e.timer <= 0) { e.state = 'wind'; e.timer = e.windFull = rage ? 0.65 : 0.85; A.play('tele_B'); }
+    } else if (e.state === 'wind') {
+      e.timer -= dt;
+      if (e.timer > 0.22) { e.dir = [(p.x - e.x) / d, (p.y - e.y) / d]; e.aim = d; }
+      if (e.timer <= 0) {
+        e.state = 'strike'; e.strikeT = 0; e.timer = e.pattern % 3 === 0 ? Math.min(0.75, (e.aim + 40) / 520) : 0.3;
+        const a = Math.atan2(e.dir[1], e.dir[0]);
+        if (e.pattern % 3 === 1) {
+          const n = rage ? 4 : 3;
+          for (let i = -n; i <= n; i++) arrow(e.x, e.y, Math.cos(a + i * 0.24), Math.sin(a + i * 0.24), 210, e);
+        }
+        if (e.pattern % 3 === 2) {
+          for (let i = 0; i < 12; i++) arrow(e.x, e.y, Math.cos((i / 12) * 6.283), Math.sin((i / 12) * 6.283), 150, e);
+          if (S.enemies.length < 4) {
+            for (const [ox, type] of [[-90, 'i'], [90, rage ? 'k' : 'i']]) {
+              const m = spawn(type, e.x, e.y); moveBody(m, ox, 30); m.awake = true; m.state = 'stun'; m.timer = 0.8;
+            }
+          }
+          // 巣の草が生え直す（火の手がかりが尽きないように）
+          const src = HN.parseMap(S.def.map);
+          for (let y = 0; y < S.g.h; y++) for (let x = 0; x < S.g.w; x++) if (HN.flammable(src.tiles[y][x]) && S.g.tiles[y][x] === '.') S.g.tiles[y][x] = src.tiles[y][x];
+        }
+        shake = 5;
+      }
+    } else if (e.state === 'strike') {
+      e.timer -= dt; e.strikeT += dt;
+      if (e.pattern % 3 === 0) {
+        moveBody(e, e.dir[0] * 520 * dt, e.dir[1] * 520 * dt);
+        if (dist(e, p) < e.r + p.r) hurtPlayer(2, e.x, e.y, SPEC[e.type].name);
+        S.parts.push({ x: e.x, y: e.y, vx: 0, vy: 0, life: 0.18, color: 'rgba(138,100,64,.45)', size: 24 });
+      }
+      if (e.timer <= 0) { e.state = 'recover'; e.timer = e.pattern % 3 === 0 ? 1.8 : rage ? 0.7 : 1.1; e.pattern++; if (e.pattern % 3 === 1) floatText(e.x, e.y - 50, 'いまだ！', '#9ef0ff', 17); }
+    } else if (e.state === 'recover') { e.timer -= dt; if (e.timer <= 0) { e.state = 'chase'; e.timer = rage ? 0.5 : 0.9; } }
+  }
+
+  function updateShots(dt) {
+    const p = S.p;
+    for (const s of S.shots) {
+      s.life -= dt; s.x += s.vx * dt; s.y += s.vy * dt;
+      const tx = Math.floor(s.x / T), ty = Math.floor(s.y / T);
+      const t = HN.tileAt(S.g, tx, ty);
+      const wall = t === '#' || t === 'X';
+      let hit = null;
+      for (const e of S.enemies) if (e.hp > 0 && e !== s.owner && Math.hypot(e.x - s.x, e.y - s.y) < e.r + 5) { hit = e; break; }
+      if (s.fire) {
+        S.parts.push({ x: s.x, y: s.y, vx: 0, vy: 0, life: 0.18, color: '#ff8a2b', size: s.small ? 4 : 7 });
+        if (HN.flammable(t)) light(tx, ty);
+        if (hit || wall || s.life <= 0) {
+          s.dead = true;
+          if (hit) { hurtEnemy(hit, s.dmg * HN.fireMultiplier(S.relics, hit.oiled > 0), 'fire', s); hit.burn = 1.6; }
+          const gust = S.relics.includes('gust') && !s.small;
+          const rad = s.small ? 0 : gust ? 2 : 1;
+          const cx = wall ? Math.floor((s.x - s.vx * dt) / T) : tx, cy = wall ? Math.floor((s.y - s.vy * dt) / T) : ty;
+          for (let j = -rad; j <= rad; j++) for (let i = -rad; i <= rad; i++) light(cx + i, cy + j);
+          burst(s.x, s.y, '#ffa62b', 10);
+          if (gust) for (const e of S.enemies) if (e.hp > 0 && e.type !== 'B' && Math.hypot(e.x - s.x, e.y - s.y) < 90) { const l = Math.hypot(e.x - s.x, e.y - s.y) || 1; e.kx = ((e.x - s.x) / l) * 380 + s.vx * 0.3; e.ky = ((e.y - s.y) / l) * 380 + s.vy * 0.3; e.burn = 1.6; }
+        }
+        continue;
+      }
+      // 風は矢も流す
+      const w = HN.WIND[t];
+      if (w) { s.vx += w[0] * 260 * dt; s.vy += w[1] * 260 * dt; }
+      if (wall || s.life <= 0) { s.dead = true; continue; }
+      if (hit) { s.dead = true; hurtEnemy(hit, hit.type === 'B' ? Math.ceil(s.dmg / 2) : s.dmg, s.method, s); continue; }
+      if (!s.mine && Math.hypot(p.x - s.x, p.y - s.y) < p.r + 4) { if (hurtPlayer(1, s.x - s.vx, s.y - s.vy, '飛び道具')) s.dead = true; }
+    }
+    S.shots = S.shots.filter((s) => !s.dead);
+  }
+
+  function updateZone(dt) {
+    if (S.def.rest || S.won > 0) return;
+    const step = HN.zoneStepAt(S.t);
+    const warn = HN.zoneWarning(S.t);
+    if (warn && S.warned !== warn.step) { S.warned = warn.step; A.play('warn'); floatText(S.p.x, S.p.y - 44, '闇がせまる……', '#c9a8ff', 16); }
+    S.zone = step;
+    if (!step) return;
+    const z = HN.zoneRect(step, S.g.w, S.g.h, ...S.center);
+    const [tx, ty] = tileOf(S.p);
+    if (tx < z.x0 || tx > z.x1 || ty < z.y0 || ty > z.y1) {
+      S.zoneHurt += dt;
+      if (S.zoneHurt > 2.4 - step * 0.3) { S.zoneHurt = 0; hurtPlayer(1, undefined, undefined, '闇'); }
+    } else S.zoneHurt = 0;
+  }
+
+  function updateGhost(dt) {
+    if (!S.field || S.def.rest) return;
+    const [tx, ty] = tileOf(S.p);
+    const left = S.field[ty * S.g.w + tx];
+    const remaining = Number.isFinite(left) ? left : S.startDist;
+    S.trailAcc += dt;
+    while (S.trailAcc >= 0.05) { S.trailAcc -= 0.05; S.trail.push([Math.round(S.p.x), Math.round(S.p.y), remaining]); }
+    S.gap = remaining < S.startDist - 2 ? HN.ghostGap(save.trails[S.floor], remaining, S.t) : null;
+  }
+
+  function progressNow() {
+    let within = 0;
+    if (S.def.boss) { const b = S.enemies.find((e) => e.type === 'B'); within = b ? 1 - b.hp / b.maxHp : 1; }
+    else {
+      const [tx, ty] = tileOf(S.p);
+      const left = S.field[ty * S.g.w + tx];
+      const walked = Number.isFinite(left) ? 1 - left / S.startDist : 0;
+      const killed = S.def.quota ? Math.min(1, S.kills / S.def.quota) : 1;
+      within = (Math.max(0, walked) + killed) / 2;
+    }
+    return HN.towerProgress(S.floor, FLOORS.length, Math.min(0.98, within));
+  }
+
+  function update(dt) {
+    S.t += dt;
+    log.seconds += dt; bump(log.floorSec, S.def.name, dt);
+    if (S.won > 0) { S.won -= dt; if (S.won <= 0) finish(); return; }
+    if (S.hp <= 0) { S.deadTimer -= dt; if (S.deadTimer <= 0) die(); return; }
+    if (S.power > 0) {
+      const before = S.power;
+      S.power -= dt;
+      if (before > CFG.powerWarn && S.power <= CFG.powerWarn) A.play('warn');
+      if (S.power <= 0) A.mode(S.def.boss ? 'boss' : 'battle');
+    }
+    const floorBefore = S.floor, run = S;
+    updatePlayer(dt);
+    if (screen !== 'play' || S !== run || S.floor !== floorBefore) return;
+    updateEnemies(dt);
+    updateShots(dt);
+    for (const [x, y] of HN.stepFire(S.g, dt)) explode(x, y);
+    HN.tickCombo(S.purse, dt);
+    updateZone(dt);
+    updateGhost(dt);
+  }
+
+  // ---- 階の終わり・勝ち負け ----
+  function clearFloor() {
+    A.play('open');
+    if (!S.def.rest && S.field) save.trails[S.floor] = HN.betterTrail(save.trails[S.floor], S.trail);
+    log.best = Math.max(log.best, Math.min(FLOORS.length - 1, S.floor + 1));
+    persist();
+    const next = () => { screen = 'play'; showOverlay(null); S.opened = false; loadFloor(S.floor + 1); };
+    if (S.def.rest) next();
+    else offerPick('宝をひとつ', next);
+  }
+
+  function offerPick(title, after) {
+    const list = HN.offerRelics(S.relics, Math.random);
+    if (!list.length) { after(); return; }
+    screen = 'pick';
+    const take = (i) => { if (!list[i]) return; S.relics.push(list[i].id); log.picks.push(list[i].name); A.play('pick'); pickTake = null; after(); };
+    pickTake = take;
+    showOverlay(`<h2>${title}</h2><p class="sub">選ばなかった2つは消えます</p><div class="cards">${list.map((r, i) => `
+      <button class="card" data-pick="${i}"><i>${i + 1}</i><b>${r.name}</b><em>${r.tags.map((t) => `<u class="tag t${t}">${t}</u>`).join('')}</em><span>${r.text}</span></button>`).join('')}</div>
+      ${S.relics.length ? `<p class="sub">持っている宝：${S.relics.map(relicName).join('・')}</p>` : ''}`);
+  }
+  let pickTake = null;
+  const relicName = (id) => HN.RELICS.find((r) => r.id === id).name;
+
+  function die() {
+    screen = 'dead';
+    const prog = progressNow();
+    const prevBest = save.bestProgress;
+    save.bestProgress = Math.max(prevBest, prog);
+    save.best = Math.max(save.best, S.purse.banked);
+    log.deaths.push({ floor: S.def.name, cause: S.lastHurt || '不明' });
+    log.best = Math.max(log.best, S.floor);
+    persist();
+    const pct = (v) => Math.round(v * 100);
+    const boss = S.enemies.find((e) => e.type === 'B');
+    const line = boss ? `大ふくろうの体力、あと ${Math.ceil((boss.hp / boss.maxHp) * 100)}%` : prog > prevBest ? '自己最高を更新！' : `自己最高まで あと ${Math.max(1, pct(prevBest - prog))}%`;
+    showOverlay(`<h2>${S.def.name}で力つきた</h2>
+      <div class="bar"><div class="fill" style="width:${pct(prog)}%"></div><div class="best" style="left:${pct(save.bestProgress)}%"><span style="transform:translateX(-${pct(save.bestProgress)}%)">自己最高</span></div><div class="goal">頂</div></div>
+      <p class="big">${line}</p>
+      <p class="sub">納めた小判 <b>${S.purse.banked}</b>　（最高 ${save.best}）</p>
+      <button class="go" data-go="${checkpoint ? 'check' : 'start'}">${checkpoint ? '社からすぐ再挑戦' : 'すぐ再挑戦'}<small>Enter / R</small></button>
+      ${checkpoint ? '<button class="ghostbtn" data-go="start">最初の階から</button>' : ''}
+      <button class="ghostbtn" data-go="offer">この先の予告を見る</button>
+      <button class="ghostbtn" data-go="end">遊ぶのを終わる</button>`);
+  }
+
+  function finish() {
+    screen = 'win';
+    const carried = S.purse.pot;
+    const total = S.purse.banked + carried * 2;
+    const record = total > save.best;
+    save.best = Math.max(save.best, total); save.bestProgress = 1; save.wins++; log.clears++;
+    persist();
+    checkpoint = null;
+    showOverlay(`<h2>火ぬすみ、成功</h2>
+      <p class="sub">納めた小判 ${S.purse.banked} ＋ 懐に抱えて帰った ${carried} × 2</p>
+      <p class="score">${total}</p><p class="big">${record ? '自己最高！' : `自己最高 ${save.best}`}</p>
+      <button class="go" data-go="offer">この先がある…<small>Enter</small></button>
+      <button class="ghostbtn" data-go="start">もう一度のぼる</button>
+      <button class="ghostbtn" data-go="end">遊ぶのを終わる</button>`);
+  }
+
+  // ---- 続きの予告（反応を確かめる用。支払いはしない） ----
+  const EXTRA = [
+    ['氷の蔵', '床はすべる。火で溶かすと水になる'],
+    ['風車の間', '風向きが変わり、火の走る道も変わる'],
+    ['墨の回廊', '真っ暗。燃えている所だけが見える'],
+    ['裏の頂・鵺（ぬえ）', '大ふくろうより強い、2体目の主'],
+  ];
+  let ending = false, paused = false; // 終わる途中か／一時停止から来たか
+  function end() {
+    ending = true; paused = screen === 'pause' || (ending && paused);
+    persist();
+    if (log.answer) report(); else offer();
+  }
+  function offer() {
+    screen = 'offer';
+    showOverlay(`<h2>裏の塔</h2>
+      <p class="sub">火を盗んだ先には、まだ4つのステージがある。</p>
+      <ul class="how">${EXTRA.map(([n, t]) => `<li><b>${n}</b><br>${t}</li>`).join('')}</ul>
+      <p class="score">${CFG.extraPrice}円</p>
+      <p class="sub">追加ステージは制作前です。<b>お金はかかりません。</b><br>正直な気持ちを教えてください。</p>
+      <button class="go" data-go="yes">${CFG.extraPrice}円なら遊びたい</button>
+      <button class="ghostbtn" data-go="no">たぶん買わない</button>
+      <button class="ghostbtn" data-go="${ending ? 'report' : 'title'}">${ending ? '答えずに進む' : '答えずに戻る'}</button>`);
+  }
+
+  function answer(a) { log.answer = a; persist(); report(); }
+
+  let reportBody = '';
+  function report() {
+    screen = 'report';
+    const touch = matchMedia('(pointer: coarse)').matches ? 'タッチ操作' : 'PC操作';
+    reportBody = HN.reportText(log, { floorName: log.clears ? 'クリア' : FLOORS[log.best].name, money: save.best, device: `画面${innerWidth}×${innerHeight}・${touch}` });
+    showOverlay(`<h2>遊んでくれてありがとう！</h2>
+      <p class="sub"><b>下の「コピーする」を押して、LINEに貼って返信してください。</b><br>最後の「ひとこと」はLINEで書き足せます。</p>
+      <textarea class="answer" readonly rows="10">${reportBody}</textarea>
+      <button class="go" data-go="copy">コピーする</button>
+      ${paused ? '<button class="ghostbtn" data-go="resume">ゲームに戻る</button>' : ''}
+      <button class="ghostbtn" data-go="title">タイトルへ</button>`);
+  }
+  function copyAnswer() {
+    const b = document.querySelector('[data-go="copy"]');
+    const box = document.querySelector('textarea.answer');
+    const done = (ok) => { b.textContent = ok ? 'コピーしました。LINEに貼ってください' : '上の文章を長押しして、全部選んでコピーしてください'; };
+    // 新しい方法が使えない環境では、選んでコピーする古い方法を試す
+    const old = () => {
+      box.focus(); box.select(); box.setSelectionRange(0, box.value.length);
+      let ok = false;
+      try { ok = document.execCommand('copy'); } catch (e) { /* 手でコピーしてもらう */ }
+      done(ok);
+    };
+    if (navigator.clipboard) navigator.clipboard.writeText(reportBody).then(() => done(true), old);
+    else old();
+  }
+
+  // ---- 画面の重ね ----
+  function showOverlay(html) {
+    const o = $('overlay');
+    o.innerHTML = html ? `<div class="panel">${html}</div>` : '';
+    o.classList.toggle('on', !!html);
+    document.body.classList.toggle('playing', screen === 'play');
+  }
+
+  function title() {
+    screen = 'title';
+    showOverlay(`<h1>火ぬすみネコ</h1>
+      <p class="sub">塔の頂で眠る大ふくろうから、はじまりの火を盗め。</p>
+      <ul class="how">
+        <li><b>草と油は燃える。</b>敵にも、あなたにも。</li>
+        <li><b>赤い「！」の輪が閉じる瞬間に斬る</b>と弾き返せる。</li>
+        <li><b>懐の小判は「納める」まで自分のものではない。</b></li>
+      </ul>
+      <button class="go" data-go="start">のぼる<small>Enter</small></button>
+      <p class="keys">移動 WASD・矢印　斬る J（クリック）　跳ぶ Space　火の術 K（右クリック）<br>毛づくろい L　納める E　鉤縄 Q　一時停止 Esc<br>スマホは左側をなぞって移動、右のボタンで行動</p>
+      ${log.runs ? '<button class="ghostbtn" data-go="end">遊ぶのを終わる</button>' : ''}
+      ${save.best ? `<p class="sub">最高の小判 ${save.best}　／　制覇 ${save.wins}回${save.hook ? '　／　鉤縄あり' : ''}</p>` : ''}`);
+  }
+
+  function pause() {
+    if (screen !== 'play') return;
+    screen = 'pause';
+    log.pauses++; persist();
+    showOverlay(`<h2>ひと休み</h2>
+      <p class="sub">持っている宝：${S.relics.length ? S.relics.map(relicName).join('・') : 'まだない'}</p>
+      <button class="go" data-go="resume">つづける<small>Esc</small></button>
+      <button class="ghostbtn" data-go="end">遊ぶのを終わる</button>
+      <button class="ghostbtn" data-go="start">最初の階から</button>
+      <button class="ghostbtn" data-go="mute">${A.muted ? '音を出す' : '音を消す'}</button>`);
+  }
+  function resume() { screen = 'play'; showOverlay(null); }
+
+  function go(what) {
+    A.init();
+    if (what === 'end') return end();
+    if (what === 'report') return report();
+    if (what === 'title' || what === 'start' || what === 'check' || what === 'resume') ending = paused = false;
+    if (what === 'offer') offer();
+    else if (what === 'yes' || what === 'no') answer(what);
+    else if (what === 'copy') copyAnswer();
+    else if (what === 'title') title();
+    else if (what === 'start') { checkpoint = null; newRun(); }
+    else if (what === 'check') newRun(checkpoint);
+    else if (what === 'resume') resume();
+    else if (what === 'mute') { save.muted = !A.muted; A.mute(save.muted); persist(); screen = 'play'; pause(); }
+  }
+
+  // ---- 入力 ----
+  const KEYMAP = { KeyJ: 'slash', KeyZ: 'slash', Space: 'dash', ShiftLeft: 'dash', KeyK: 'fire', KeyX: 'fire', KeyL: 'heal', KeyC: 'heal', KeyE: 'bank', KeyB: 'bank', KeyQ: 'hook', KeyV: 'hook' };
+  const MOVE = { KeyW: [0, -1], ArrowUp: [0, -1], KeyS: [0, 1], ArrowDown: [0, 1], KeyA: [-1, 0], ArrowLeft: [-1, 0], KeyD: [1, 0], ArrowRight: [1, 0] };
+  function readKeys() {
+    let x = 0, y = 0;
+    for (const k of input.keys) { x += MOVE[k][0]; y += MOVE[k][1]; }
+    if (!stick.active) { input.x = Math.sign(x); input.y = Math.sign(y); }
+  }
+  addEventListener('keydown', (ev) => {
+    if (MOVE[ev.code]) { input.keys.add(ev.code); readKeys(); ev.preventDefault(); return; }
+    if (ev.repeat) return;
+    if (screen === 'pick') { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(ev.code); if (n >= 0 && pickTake) pickTake(n); return; }
+    if (ev.code === 'Escape') { if (screen === 'play') pause(); else if (screen === 'pause') resume(); return; }
+    if (screen === 'title' && ev.code === 'Enter') go('start');
+    else if (screen === 'dead' && (ev.code === 'Enter' || ev.code === 'KeyR')) go(checkpoint ? 'check' : 'start');
+    else if (screen === 'win' && ev.code === 'Enter') go('offer');
+    else if (KEYMAP[ev.code]) { ev.preventDefault(); act(KEYMAP[ev.code]); }
+  });
+  addEventListener('keyup', (ev) => { if (input.keys.delete(ev.code)) readKeys(); });
+  addEventListener('blur', () => { input.keys.clear(); readKeys(); pause(); });
+  addEventListener('pagehide', persist);
+
+  $('overlay').addEventListener('click', (ev) => {
+    const b = ev.target.closest('button');
+    if (!b) return;
+    if (b.dataset.pick !== undefined && pickTake) { A.init(); pickTake(+b.dataset.pick); }
+    else if (b.dataset.go) go(b.dataset.go);
+  });
+
+  // 画面の左側をなぞると移動
+  const stick = { active: false, id: null, ox: 0, oy: 0 };
+  canvas.addEventListener('pointerdown', (ev) => {
+    A.init();
+    if (screen !== 'play') return;
+    if (ev.pointerType === 'mouse') {
+      const wx = (ev.clientX - cam.ox) / cam.scale, wy = (ev.clientY - cam.oy) / cam.scale;
+      const d = Math.hypot(wx - S.p.x, wy - S.p.y) || 1;
+      S.p.face = [(wx - S.p.x) / d, (wy - S.p.y) / d];
+      act(ev.button === 2 ? 'fire' : 'slash');
+      return;
+    }
+    if (stick.active) return;
+    Object.assign(stick, { active: true, id: ev.pointerId, ox: ev.clientX, oy: ev.clientY });
+    canvas.setPointerCapture(ev.pointerId);
+    $('stick').style.cssText = `display:block;left:${ev.clientX}px;top:${ev.clientY}px`;
+  });
+  canvas.addEventListener('pointermove', (ev) => {
+    if (!stick.active || ev.pointerId !== stick.id) return;
+    let dx = (ev.clientX - stick.ox) / 40, dy = (ev.clientY - stick.oy) / 40;
+    const m = Math.hypot(dx, dy);
+    if (m > 1) { dx /= m; dy /= m; }
+    input.x = m > 0.15 ? dx : 0; input.y = m > 0.15 ? dy : 0;
+    $('stick').firstElementChild.style.transform = `translate(${dx * 30}px,${dy * 30}px)`;
+  });
+  const release = (ev) => {
+    if (ev.pointerId !== stick.id) return;
+    stick.active = false; stick.id = null; input.x = input.y = 0;
+    $('stick').style.display = 'none'; $('stick').firstElementChild.style.transform = '';
+  };
+  canvas.addEventListener('pointerup', release);
+  canvas.addEventListener('pointercancel', release);
+  canvas.addEventListener('contextmenu', (ev) => ev.preventDefault());
+  for (const b of document.querySelectorAll('[data-act]')) {
+    b.addEventListener('pointerdown', (ev) => { ev.preventDefault(); A.init(); act(b.dataset.act); });
+  }
+  $('pausebtn').addEventListener('click', () => { A.init(); pause(); });
+
+  // ---- 描画 ----
+  const cam = { x: 0, y: 0, scale: 1, ox: 0, oy: 0, snap: true };
+  let W = 0, H = 0, dpr = 1;
+  function resize() {
+    dpr = Math.min(2, root.devicePixelRatio || 1);
+    W = root.innerWidth; H = root.innerHeight;
+    canvas.width = W * dpr; canvas.height = H * dpr;
+  }
+  addEventListener('resize', resize);
+  resize();
+
+  function draw(dt) {
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    ctx.fillStyle = '#100e1c'; ctx.fillRect(0, 0, W, H);
+    if (!S) return;
+    const g = S.g, mw = g.w * T, mh = g.h * T;
+    const top = 74, bottom = H > W ? 230 : 0; // 表示やボタンに隠れない範囲
+    const scale = cam.scale = Math.max(0.8, Math.min(2.2, W / (11.5 * T), (H - top - bottom) / (13 * T)));
+    const vw = W / scale, vh = (H - top - bottom) / scale;
+    const clamp = (v, size, view) => (size <= view ? (size - view) / 2 : Math.max(0, Math.min(size - view, v)));
+    let gx = clamp(S.p.x - vw / 2, mw, vw), gy = clamp(S.p.y - vh / 2, mh, vh);
+    // 猫がボタンに近づいたら、地図の端を越えてでもステージをずらす
+    const push = HN.avoidPad((S.p.x - gx) * scale, (S.p.y - gy) * scale + top, $('pad').getBoundingClientRect(), H > W);
+    gx += push.x / scale; gy += push.y / scale;
+    const k = cam.snap ? 1 : 1 - Math.pow(0.001, dt);
+    cam.x += (gx - cam.x) * k; cam.y += (gy - cam.y) * k; cam.snap = false;
+    shake = Math.max(0, shake - dt * 40);
+    const sx = (Math.random() - 0.5) * shake, sy = (Math.random() - 0.5) * shake;
+    cam.ox = (-cam.x + sx) * scale; cam.oy = (-cam.y + sy) * scale + top;
+    ctx.translate(cam.ox, cam.oy); ctx.scale(scale, scale);
+
+    for (let y = 0; y < g.h; y++) for (let x = 0; x < g.w; x++) R.tile(ctx, g, x, y, time);
+    if (S.def.rest) { // 社の夜空と蛍
+      for (let i = 0; i < 24; i++) R.circle(ctx, (i * 97 + time * 12) % mw, (i * 53 + Math.sin(time + i) * 14) % mh, 1.8, 'rgba(255,240,150,.7)');
+    }
+    const state = { open: quotaLeft() === 0, hook: save.hook };
+    for (const o of g.things) R.thing(ctx, o, time, state);
+    for (const o of g.things) { // まだ届かない場所には「？」
+      if (o.c === 'P' && !save.hook && S.field && !Number.isFinite(S.field[o.y * g.w + o.x])) {
+        ctx.font = '900 18px sans-serif'; ctx.textAlign = 'center'; ctx.fillStyle = '#ffe66d'; ctx.fillText('？', o.x * T + 16, o.y * T - 10 + Math.sin(time * 4) * 3);
+      }
+    }
+    for (const f of g.fire.values()) R.flame(ctx, f.x * T + 16, f.y * T + 24, 1, time, f.x * 3 + f.y);
+
+    drawPreview();
+    const trail = save.trails[S.floor];
+    const gi = Math.floor(S.t * 20);
+    if (trail && !S.def.rest && !S.def.boss && gi < trail.length) {
+      const a = trail[gi], b = trail[Math.min(trail.length - 1, gi + 2)];
+      const dx = b[0] - a[0], dy = b[1] - a[1], l = Math.hypot(dx, dy) || 1;
+      R.cat(ctx, a[0], a[1], l > 1 ? [dx / l, dy / l] : [0, 1], time, { ghost: true, moving: l > 2 });
+    }
+    const p = S.p;
+    const actors = S.enemies.map((e) => ({ y: e.y, f: () => R.enemy(ctx, e, time) }));
+    if (S.hp > 0) actors.push({ y: p.y, f: () => {
+      R.cat(ctx, p.x, p.y, p.face, time, { moving: p.moving, blink: p.inv > 0 && Math.sin(time * 40) > 0, power: S.power > 0 && (S.power > CFG.powerWarn || Math.sin(time * 18) > 0), blessing: HN.hasBlessing(S.hp) });
+      if (p.heal > 0) { ctx.strokeStyle = '#9dff9a'; ctx.lineWidth = 3; ctx.beginPath(); ctx.arc(p.x, p.y - 4, 19, -1.57, -1.57 + 6.283 * (1 - p.heal / 0.8)); ctx.stroke(); }
+    } });
+    actors.sort((a, b) => a.y - b.y).forEach((a) => a.f());
+    if (p.swing > 0) {
+      const a = Math.atan2(p.face[1], p.face[0]), long = S.relics.includes('longclaw');
+      const prog = 1 - p.swing / 0.14;
+      ctx.strokeStyle = `rgba(255,255,255,${1 - prog * 0.6})`; ctx.lineWidth = 5;
+      ctx.beginPath(); ctx.arc(p.x, p.y - 4, long ? 56 : 36, long ? a - 3.1 : a - 1.2, long ? a - 3.1 + prog * 6.28 : a - 1.2 + prog * 2.4 + 0.3); ctx.stroke();
+    }
+    if (p.hookFly) rope(p.hookFly.tx, p.hookFly.ty, p.x, p.y);
+    for (const s of S.shots) {
+      if (s.fire) R.flame(ctx, s.x, s.y + 6, s.small ? 0.6 : 1, time, 4);
+      else {
+        const a = Math.atan2(s.vy, s.vx);
+        ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(a);
+        ctx.fillStyle = s.mine ? '#9ef0ff' : '#f3e2c0'; ctx.fillRect(-10, -1.8, 17, 3.6);
+        R.poly(ctx, [[6, -5], [14, 0], [6, 5]], s.mine ? '#fff' : '#ff6b5e');
+        ctx.restore();
+      }
+    }
+    for (const q of S.parts) {
+      if (q.color === 'ring') { ctx.strokeStyle = `rgba(255,255,255,${q.life * 3})`; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(q.x, q.y, q.size * (1 - q.life * 2), 0, 6.283); ctx.stroke(); }
+      else if (q.color === 'rope') rope(q.x, q.y, q.x2, q.y2);
+      else R.circle(ctx, q.x, q.y, q.size * Math.min(1, q.life * 4), q.color);
+    }
+    drawZone();
+    ctx.textAlign = 'center';
+    for (const t of S.texts) {
+      ctx.globalAlpha = Math.min(1, t.life * 2);
+      ctx.font = `900 ${t.size}px "Hiragino Maru Gothic ProN", sans-serif`;
+      ctx.lineWidth = 4; ctx.strokeStyle = '#1a1428'; ctx.strokeText(t.text, t.x, t.y); ctx.fillStyle = t.color; ctx.fillText(t.text, t.x, t.y);
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function rope(x1, y1, x2, y2) { ctx.strokeStyle = '#e8d9b0'; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2, y2); ctx.stroke(); }
+
+  // 火種が足りるとき、火の術で燃える先を薄く見せる
+  let preview = [], previewAt = 0;
+  function drawPreview() {
+    if (screen !== 'play' || S.energy < CFG.fireCost || S.hp <= 0) return;
+    if (time - previewAt > 0.1 || time < previewAt) {
+      previewAt = time;
+      const p = S.p, e = aimAssist(250, 0.55);
+      let [dx, dy] = p.face;
+      if (e) { const d = dist(p, e) || 1; dx = (e.x - p.x) / d; dy = (e.y - p.y) / d; }
+      let x = p.x, y = p.y;
+      for (let r = 8; r <= 230; r += 8) {
+        const nx = p.x + dx * r, ny = p.y + dy * r;
+        const t = HN.tileAt(S.g, Math.floor(nx / T), Math.floor(ny / T));
+        if (t === '#' || t === 'X') break;
+        x = nx; y = ny;
+        if (S.enemies.some((o) => o.hp > 0 && Math.hypot(o.x - x, o.y - y) < o.r + 5)) break;
+      }
+      preview = HN.previewFire(S.g, Math.floor(x / T), Math.floor(y / T), S.relics.includes('gust') ? 2 : 1, 1);
+    }
+    ctx.fillStyle = 'rgba(255,150,50,.2)'; ctx.strokeStyle = 'rgba(255,190,90,.7)'; ctx.lineWidth = 1.5;
+    for (const [x, y] of preview) { ctx.fillRect(x * T + 3, y * T + 3, T - 6, T - 6); ctx.strokeRect(x * T + 3, y * T + 3, T - 6, T - 6); }
+  }
+
+  function drawZone() {
+    if (S.def.rest) return;
+    const g = S.g;
+    const rectOf = (step) => { const z = HN.zoneRect(step, g.w, g.h, ...S.center); return [z.x0 * T, z.y0 * T, (z.x1 - z.x0 + 1) * T, (z.y1 - z.y0 + 1) * T]; };
+    if (S.zone) {
+      const [x, y, w, h] = rectOf(S.zone);
+      ctx.fillStyle = 'rgba(40,0,70,.62)';
+      ctx.beginPath(); ctx.rect(-40, -40, g.w * T + 80, g.h * T + 80); ctx.rect(x, y, w, h); ctx.fill('evenodd');
+      ctx.strokeStyle = '#b06bff'; ctx.lineWidth = 3; ctx.strokeRect(x, y, w, h);
+    }
+    const warn = HN.zoneWarning(S.t);
+    if (warn) { ctx.setLineDash([10, 8]); ctx.strokeStyle = '#d9b8ff'; ctx.lineWidth = 2.5; ctx.strokeRect(...rectOf(warn.step)); ctx.setLineDash([]); }
+  }
+
+  // ---- 上の表示 ----
+  const hudCache = {};
+  const set = (id, html) => { if (hudCache[id] !== html) { hudCache[id] = html; $(id).innerHTML = html; } };
+  function hud() {
+    if (!S) return;
+    const pp = S.purse;
+    set('hearts', '♥'.repeat(S.hp) + `<s>${'♥'.repeat(S.maxHp - S.hp)}</s>`);
+    $('energy').style.width = `${S.energy}%`;
+    $('energy').className = S.energy >= CFG.fireCost ? 'ready' : '';
+    set('floor', `${S.def.name}${S.def.quota ? (quotaLeft() ? `　あと<b>${quotaLeft()}</b>体` : '　<b>階段へ</b>') : ''}`);
+    set('pot', `${pp.pot}`);
+    set('banked', `納めた ${pp.banked}`);
+    set('combo', pp.combo > 1 ? `×${pp.combo}` : '');
+    $('comboBar').style.width = `${(pp.timer / CFG.comboTime) * 100}%`;
+    $('bankbtn').classList.toggle('hot', pp.pot >= 60);
+    $('hookbtn').style.display = save.hook ? '' : 'none';
+    let status = '';
+    if (S.power > 0) status = `<span class="pow">百年の火 ${Math.ceil(S.power)}</span>`;
+    else if (S.gap !== null && !S.def.boss) status = `<span class="${S.gap >= 0 ? 'ahead' : 'behind'}">残像より ${Math.abs(S.gap).toFixed(1)}秒 ${S.gap >= 0 ? '先' : '遅れ'}</span>`;
+    else if (HN.hasBlessing(S.hp)) status = '<span class="bless">火守りの加護</span>';
+    set('status', status);
+    const boss = S.enemies.find((e) => e.type === 'B');
+    $('boss').style.display = boss ? 'block' : 'none';
+    if (boss) $('bossFill').style.width = `${(boss.hp / boss.maxHp) * 100}%`;
+  }
+
+  // ---- ループ ----
+  let last = 0;
+  function frame(now) {
+    const dt = Math.min(0.033, (now - last) / 1000 || 0.016);
+    last = now;
+    if (screen !== 'pause') time += dt;
+    if (screen === 'play') {
+      if (freeze > 0) freeze -= dt;
+      else {
+        update(dt);
+      }
+      for (const q of S.parts) { q.life -= dt; q.x += (q.vx || 0) * dt; q.y += (q.vy || 0) * dt; if (q.g) q.vy += q.g * dt; }
+      S.parts = S.parts.filter((q) => q.life > 0);
+      for (const t of S.texts) { t.life -= dt; t.y -= 26 * dt; }
+      S.texts = S.texts.filter((t) => t.life > 0);
+      if (bannerTimer > 0) { bannerTimer -= dt; if (bannerTimer <= 0) $('banner').classList.remove('on'); }
+    }
+    A.music();
+    draw(dt);
+    hud();
+    requestAnimationFrame(frame);
+  }
+
+  title();
+  requestAnimationFrame(frame);
+  // 動作確認用に状態を読めるようにしておく（遊びには影響しない）
+  root.HN_DEBUG = { get state() { return S; }, get screen() { return screen; } };
+})(typeof globalThis !== 'undefined' ? globalThis : this);
+</script>
+</body>
+</html>
